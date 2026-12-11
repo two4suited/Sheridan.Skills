@@ -35,7 +35,7 @@ Find the latest tag of the right scheme: `git tag --list 'v*' --sort=-v:refname 
 
 ### App: calendar versioning `vYYYY.MM.DD`
 
-- Use today's date (`date +%Y.%m.%d`), no zero padding removed: `v2026.12.11`.
+- Use today's date (`date +%Y.%m.%d`), zero-padded: `v2026.12.11`.
 - If that tag already exists (second release the same day), append a counter: `v2026.12.11.1`, then `.2`, and so on.
 - No bump decision is needed; just show the version before tagging.
 
