@@ -44,15 +44,15 @@ jobs:
 
             ${{ steps.check.outputs.summary }}
 
-            Source repos and their skills:
-            - two4suited/Sheridan.Aspire.Pulumi  -> skills/aspire-pulumi
-            - two4suited/Sheridan.Typespec.Aspnet -> skills/typespec-aspnet
-            - two4suited/Sheridan.Templates       -> skills/sheridan-templates
+            Source repos and the skills that depend on them:
+            - two4suited/Sheridan.Aspire.Pulumi   -> skills/aspire-pulumi
+            - two4suited/Sheridan.Typespec.Aspnet -> skills/typespec-aspnet, skills/aspire-typespec-api
+            - two4suited/Sheridan.Templates       -> skills/aspire-templates, skills/add-aspire-template, skills/aspire-entra-auth, skills/aspire-typespec-api
 
             For each repo that changed:
             1. Read the release notes / commits between the old and new version (`gh release view`, `gh api repos/<repo>/compare/<old>...<new>`), plus its README, docs and CLAUDE.md/AGENTS.md as needed.
             2. Update the matching skill's SKILL.md so it is accurate for the new version: new/renamed/removed APIs, packages, templates, commands, prerequisites (e.g. SDK versions), and breaking changes. Keep the existing style and keep the frontmatter `description` trigger-focused.
-            3. If the skill directory does not exist yet, create it following the style of skills/aspire-pulumi/SKILL.md.
+            3. Only edit the skills listed above; do not create new skills. If a change has no home in them, mention it in the PR description instead.
             4. Do not invent details; only write what you verified in the upstream repo.
 
             Do not edit .github/tracked-versions.json by hand beyond what is already changed in the working tree. When done, create branch `chore/upstream-skill-update`, commit all changes (including .github/tracked-versions.json), push, and open a PR to main titled "Update skills for upstream releases" listing each version bump and what changed in the skills. If nothing in the skills needs to change, still commit and PR only the tracked-versions.json update.
