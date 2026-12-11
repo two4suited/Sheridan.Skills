@@ -1,9 +1,11 @@
 ---
 name: aspire-deploy-ci
-description: Build GitHub Actions CI/CD for a .NET Aspire app: build and test on PRs, then deploy to Azure on release tags using Pulumi (aspire deploy) or azd, with OIDC federated credentials, environments with approvals, and no stored cloud secrets. Use when asked to set up, fix, or review CI/CD, deploy pipelines, or GitHub Actions for an Aspire app, or to connect aspire-pulumi to the release workflow.
+description: Build GitHub Actions CI/CD (the pipeline around the official `aspire-deployment` skill) for a .NET Aspire app: build and test on PRs, then deploy to Azure on release tags using Pulumi (aspire deploy) or azd, with OIDC federated credentials, environments with approvals, and no stored cloud secrets. Use when asked to set up, fix, or review CI/CD, deploy pipelines, or GitHub Actions for an Aspire app, or to connect aspire-pulumi to the release workflow.
 ---
 
 # CI/CD for an Aspire app
+
+For what `aspire publish`/`deploy`/`destroy` do and the supported targets, use the official `aspire-deployment` skill from `microsoft/aspire-skills` (see the repo README for install). This skill covers only the **GitHub Actions pipeline** around it, and the Sheridan Pulumi flow.
 
 Ties together `aspire-pulumi` (what gets deployed), `release` (tag pushes trigger deploys) and `aspire-testing` (what gates them). Apps use calendar-versioned tags (`vYYYY.MM.DD`), so deploy on those tags. Check `.github/workflows/` first and extend what's there; `new-repo` leaves a failing-safe release stub to replace.
 
