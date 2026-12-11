@@ -11,7 +11,7 @@
     {
       "name": "sheridan-skills",
       "source": "./",
-      "description": "Sheridan skills for GitHub workflow (issues, releases, repo setup) and Aspire/.NET development (templates, Pulumi, Entra auth, TypeSpec).",
+      "description": "Sheridan skills for GitHub workflow (issues, PR reviews, dependency triage, releases, repo setup and hygiene) and Aspire/.NET development (templates, Pulumi, Entra auth, TypeSpec, testing, observability, CI/CD).",
       "version": "0.1.0",
       "author": {
         "name": "Brian Sheridan",

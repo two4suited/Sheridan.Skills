@@ -46,6 +46,8 @@ Create these, tailored to the stack and kind. Keep each short and real, with no 
   - The **workflow** creates the GitHub Release (e.g. `gh release create "$GITHUB_REF_NAME" --generate-notes`, with `permissions: contents: write`). Never create it by hand when releasing.
   - If the publish/deploy target isn't known yet, leave the publish step as a clearly marked, failing-safe stub (`echo "configure publish target" && exit 1`) so a stray tag doesn't claim success. Tell the user what's left to configure.
 
+For .NET repos (and anything needing CODEOWNERS, `.editorconfig`, `Directory.Build.props`, `dependabot.yml`, `SECURITY.md`), also apply the `repo-hygiene` skill before the first commit. For Aspire apps, `aspire-deploy-ci` replaces the release stub.
+
 ## 4. Initial commit to main
 
 ```bash

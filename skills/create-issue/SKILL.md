@@ -1,0 +1,56 @@
+---
+name: create-issue
+description: Turn a rough idea, bug report, or request into a well-formed GitHub issue with a clear title, context, acceptance criteria and labels, after checking for duplicates, so it is ready for the work-on-issue skill. Use when asked to create, file, open, write up, or log an issue, bug, feature request or task.
+---
+
+# Create a GitHub issue
+
+The goal is an issue that someone (or `work-on-issue`) can pick up without a follow-up conversation. Creating an issue is outward-facing, so show the draft and get the user's OK before running `gh issue create`, unless they already said to just file it.
+
+## 1. Understand the repo
+
+- Identify the repo (`gh repo view --json nameWithOwner`) and read `CLAUDE.md` / `CONTRIBUTING.md` for conventions.
+- Look at `.github/ISSUE_TEMPLATE/`. If templates exist, follow the matching one (bug vs feature) and keep its headings.
+- List the real labels: `gh label list --limit 100`. Only use labels that exist. Don't invent new ones without asking.
+
+## 2. Check for duplicates
+
+```bash
+gh issue list --state all --search "<key terms>" --limit 20
+```
+
+If an open issue already covers it, tell the user and offer to comment on it instead. If a closed one does, link it in the new issue's context.
+
+## 3. Gather facts, don't guess
+
+Search the code for the area involved so the issue names real files, commands and symbols. For bugs, confirm what you can by reproducing it; if you can't, say so in the issue. Ask the user only for what you can't find out (expected behaviour, severity, who it affects).
+
+## 4. Draft
+
+**Title:** short, specific, imperative or descriptive (`Fix null reference when cart is empty`, not `Bug`). No prefixes like `[Bug]` if labels carry that.
+
+**Body**, adapted to the template if there is one:
+
+- **Context / problem:** why this matters, in two to four sentences.
+- **Bug:** steps to reproduce, expected vs actual, environment and versions, relevant logs.
+- **Feature:** the desired behaviour and the use case, plus anything explicitly out of scope.
+- **Acceptance criteria:** a checklist of observable, testable outcomes (`- [ ] ...`), including tests and README/docs updates where the repo expects them.
+- **Notes:** pointers to affected files, related issues/PRs (`#123`), and constraints.
+
+Keep it proportionate: a one-line fix gets a short issue.
+
+**Labels:** one type label (bug, enhancement, documentation, ...) plus any area labels that exist. **Assignee/milestone/project:** only if the user asked.
+
+## 5. Large requests
+
+If the idea is really several independent changes, propose splitting it into separate issues (one PR each), optionally with a tracking issue that links them as a task list. Create them only after the user agrees to the breakdown.
+
+## 6. File it
+
+Write the body to a temp file to avoid shell-quoting problems:
+
+```bash
+gh issue create --title "<title>" --body-file <file> --label "<l1>,<l2>"
+```
+
+Report the issue URL and number. Offer `work-on-issue` as the next step, but don't start it unprompted.
