@@ -16,3 +16,7 @@ On Aspire 17+, `aspire agent init` writes the same settings for you. The skills 
 ## Architecture decisions
 
 - `adr`: write and maintain Architecture Decision Records in [MADR](https://adr.github.io/madr/) format (`docs/decisions/`).
+
+## Testing
+
+- `regression-test`: run unit and/or integration tests and file a GitHub issue for every failure or error found (reports only; fixing is left to `work-on-issue`).
