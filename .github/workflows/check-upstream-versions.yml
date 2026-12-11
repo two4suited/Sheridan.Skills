@@ -1,0 +1,58 @@
+name: Check upstream versions
+
+on:
+  schedule:
+    - cron: "0 14 * * 1-5" # weekdays, 14:00 UTC
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Run the skill update even if no version changed
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+
+concurrency:
+  group: check-upstream-versions
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for new upstream versions
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/check-versions.sh
+
+      - name: Update skills with Claude
+        if: steps.check.outputs.changed == 'true' || inputs.force
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          claude_args: |
+            --allowedTools "Bash(gh:*),Bash(git:*),Bash(jq:*),Read,Write,Edit,Glob,Grep,WebFetch"
+          prompt: |
+            Upstream repos tracked by this skills repo have new versions:
+
+            ${{ steps.check.outputs.summary }}
+
+            Source repos and their skills:
+            - two4suited/Sheridan.Aspire.Pulumi  -> skills/aspire-pulumi
+            - two4suited/Sheridan.Typespec.Aspnet -> skills/typespec-aspnet
+            - two4suited/Sheridan.Templates       -> skills/sheridan-templates
+
+            For each repo that changed:
+            1. Read the release notes / commits between the old and new version (`gh release view`, `gh api repos/<repo>/compare/<old>...<new>`), plus its README, docs and CLAUDE.md/AGENTS.md as needed.
+            2. Update the matching skill's SKILL.md so it is accurate for the new version: new/renamed/removed APIs, packages, templates, commands, prerequisites (e.g. SDK versions), and breaking changes. Keep the existing style and keep the frontmatter `description` trigger-focused.
+            3. If the skill directory does not exist yet, create it following the style of skills/aspire-pulumi/SKILL.md.
+            4. Do not invent details; only write what you verified in the upstream repo.
+
+            Do not edit .github/tracked-versions.json by hand beyond what is already changed in the working tree. When done, create branch `chore/upstream-skill-update`, commit all changes (including .github/tracked-versions.json), push, and open a PR to main titled "Update skills for upstream releases" listing each version bump and what changed in the skills. If nothing in the skills needs to change, still commit and PR only the tracked-versions.json update.
