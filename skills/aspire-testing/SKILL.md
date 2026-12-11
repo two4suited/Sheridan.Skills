@@ -75,6 +75,8 @@ builder.Services.ConfigureHttpClientDefaults(c => c.AddStandardResilienceHandler
 
 ## Playwright E2E against the frontend
 
+For driving a *running* web resource ad hoc, the official companion `playwright-cli` skill (listed on aspire.dev) fits; the below is for repeatable tests in the test project.
+
 ```bash
 dotnet add MyApp.Tests package Microsoft.Playwright.Xunit      # or .NUnit / .MSTest to match the framework
 dotnet build

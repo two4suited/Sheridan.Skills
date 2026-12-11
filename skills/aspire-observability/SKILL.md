@@ -1,9 +1,11 @@
 ---
 name: aspire-observability
-description: Set up and use observability in a .NET Aspire app: ServiceDefaults, OpenTelemetry logs/traces/metrics, custom ActivitySource and Meter, health endpoints, the Aspire dashboard, structured logging conventions, and exporting to Azure Monitor/Application Insights or another OTLP backend in deployment. Use when asked to add logging, tracing, metrics, health checks or telemetry, to debug with the dashboard, or to send telemetry to Azure.
+description: Instrument a .NET Aspire app: ServiceDefaults, OpenTelemetry setup, custom ActivitySource and Meter, health endpoints, structured logging conventions, and exporting to Azure Monitor/Application Insights or another OTLP backend in deployment. Use when asked to add logging, tracing, metrics, health checks or telemetry, or to send telemetry to Azure. For inspecting running resources, logs, traces and the dashboard, use the official `aspire-monitoring` skill.
 ---
 
 # Observability in Aspire
+
+This skill covers **instrumenting** an app. For **inspecting** a running AppHost (resource state, logs, traces, metrics, dashboard), use the official `aspire-monitoring` skill from `microsoft/aspire-skills` (see the repo README for install).
 
 Aspire apps get telemetry from the **ServiceDefaults** project, which every service references. Check what the repo already has (templates from `aspire-templates` include it) before adding anything; extend the existing `Extensions.cs` rather than configuring OpenTelemetry in each service.
 
@@ -65,14 +67,7 @@ Telemetry.OrdersPlaced.Add(1, new KeyValuePair<string, object?>("channel", "web"
 
 ## The dashboard
 
-`aspire run` starts the dashboard (URL printed in the console, with a login token). Use:
-
-- **Resources:** state, endpoints, env vars, health, with console logs per resource.
-- **Structured logs:** filter by resource, level and attribute.
-- **Traces:** follow one request across services; failed spans are flagged. This is the fastest way to find which service in a chain broke.
-- **Metrics:** instruments from all services, with dimensions.
-
-Useful settings: `ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL`, `ASPIRE_ALLOW_UNSECURED_TRANSPORT=true` (local only), and unsecured dashboard auth only for local/dev containers. A standalone dashboard for non-Aspire apps is the `mcr.microsoft.com/dotnet/aspire-dashboard` container.
+Use the official `aspire-monitoring` skill to read logs, traces and metrics from the dashboard and CLI. Local-only settings worth knowing: `ASPIRE_ALLOW_UNSECURED_TRANSPORT=true`, and a standalone dashboard for non-Aspire apps is the `mcr.microsoft.com/dotnet/aspire-dashboard` container.
 
 ## Health checks
 
