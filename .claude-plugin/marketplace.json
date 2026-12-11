@@ -1,0 +1,31 @@
+{
+  "name": "sheridan",
+  "owner": {
+    "name": "Brian Sheridan",
+    "url": "https://github.com/two4suited"
+  },
+  "description": "Sheridan skills marketplace: GitHub workflow and Aspire/.NET development skills.",
+  "homepage": "https://github.com/two4suited/Sheridan.Skills",
+  "repository": "https://github.com/two4suited/Sheridan.Skills",
+  "plugins": [
+    {
+      "name": "sheridan-skills",
+      "source": "./",
+      "description": "Sheridan skills for GitHub workflow (issues, releases, repo setup) and Aspire/.NET development (templates, Pulumi, Entra auth, TypeSpec).",
+      "version": "0.1.0",
+      "author": {
+        "name": "Brian Sheridan",
+        "url": "https://github.com/two4suited"
+      },
+      "homepage": "https://github.com/two4suited/Sheridan.Skills",
+      "repository": "https://github.com/two4suited/Sheridan.Skills",
+      "category": "developer-tools",
+      "keywords": [
+        "github",
+        "release",
+        "workflow",
+        "repo"
+      ]
+    }
+  ]
+}
