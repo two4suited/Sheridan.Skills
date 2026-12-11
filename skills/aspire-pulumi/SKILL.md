@@ -109,6 +109,21 @@ kv.ConfigureInfrastructure(infra =>
 - Values may be literals, `PulumiExpr` results or `${res.prop}` strings. Pulumi YAML has no operators or ternaries; resolve conditions in C# at generation time.
 - Which resources have an overlay, and their root properties, is documented per service under `reference/overlays` in the docs site.
 
+## Container App scaling
+
+On Azure Container Apps, set scale per compute resource (the Pulumi counterpart of `PublishAsAzureContainerApp((infra, app) => app.Template.Scale...)`). Ignored for resources published as jobs:
+
+```csharp
+builder.AddCSharpApp("api", "Api/Api.csproj")
+    .WithExternalHttpEndpoints()
+    .WithPulumiContainerAppScale(minReplicas: 1, maxReplicas: 10, cooldownPeriod: 30)
+    .WithPulumiHttpScaleRule("http-concurrency", concurrentRequests: 10)
+    .WithPulumiCpuScaleRule("cpu", utilizationPercentage: 70);
+```
+
+- Also available: `WithPulumiMemoryScaleRule`, `WithPulumiCustomScaleRule(name, kedaType, metadata, useEnvironmentIdentity)` and `PublishAsPulumiContainerApp(scale => ...)` for the full `PulumiContainerAppScale`.
+- The default is a single fixed replica; `MaxReplicas` is 1, or 10 once a rule is added. Scale to zero (`minReplicas: 0`) needs an HTTP or event-driven rule; CPU and memory rules cannot scale to zero.
+
 ## How deploy is ordered
 
 Each stack runs `pulumi-publish` → `pulumi-provision` → `pulumi-deploy`. Provision creates infrastructure (so registries, endpoints and hosts exist), images are built and pushed, then deploy regenerates the program and creates the app resources (container apps, web apps, Kubernetes workloads). Anything that depends on an app (e.g. an API Management backend pointing at a container app FQDN) is created in the deploy step with the app.
