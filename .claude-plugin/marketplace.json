@@ -1,0 +1,23 @@
+{
+  "name": "sheridan",
+  "owner": {
+    "name": "Brian Sheridan",
+    "url": "https://github.com/two4suited"
+  },
+  "description": "Sheridan skills marketplace: workflow skills for GitHub issues, releases, branch protection and new repos.",
+  "homepage": "https://github.com/two4suited/Sheridan.Skills",
+  "repository": "https://github.com/two4suited/Sheridan.Skills",
+  "plugins": [
+    {
+      "name": "sheridan-skills",
+      "source": "./",
+      "description": "Sheridan workflow skills: new-repo, protect-main-branch, release, work-on-issue.",
+      "version": "0.1.0",
+      "author": { "name": "Brian Sheridan", "url": "https://github.com/two4suited" },
+      "homepage": "https://github.com/two4suited/Sheridan.Skills",
+      "repository": "https://github.com/two4suited/Sheridan.Skills",
+      "category": "developer-tools",
+      "keywords": ["github", "release", "workflow", "repo"]
+    }
+  ]
+}
