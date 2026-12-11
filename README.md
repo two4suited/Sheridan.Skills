@@ -12,3 +12,7 @@ General Aspire skills (project creation, orchestration, deployment, monitoring) 
 ```
 
 On Aspire 17+, `aspire agent init` writes the same settings for you. The skills here cover what the official set does not: the Sheridan Pulumi/templates stack (`aspire-pulumi`, `aspire-templates`, `aspire-entra-auth`, `aspire-typespec-api`), integration testing (`aspire-testing`), instrumentation (`aspire-observability`), and the GitHub Actions pipeline (`aspire-deploy-ci`).
+
+## Architecture decisions
+
+- `adr`: write and maintain Architecture Decision Records in [MADR](https://adr.github.io/madr/) format (`docs/decisions/`).
