@@ -1,0 +1,127 @@
+---
+name: aspire-pulumi
+description: Use the Sheridan.Aspire.Pulumi NuGet packages to provision Azure infrastructure from a .NET Aspire AppHost with Pulumi instead of Bicep (AddPulumiStack, AddPulumiX, aspire publish/deploy/destroy, ESC, multiple stacks, local backend, ConfigureInfrastructure). Use when asked to add, wire up, deploy, migrate to, or troubleshoot Pulumi-based Aspire infrastructure, or to swap AddAzureX for AddPulumiX.
+---
+
+# Using Sheridan.Aspire.Pulumi
+
+Aspire hosting integrations that provision Azure with [Pulumi](https://www.pulumi.com) instead of Bicep/ARM. Source: `github.com/two4suited/Sheridan.Aspire.Pulumi`. Docs: https://brianpsheridan.com/Sheridan.Aspire.Pulumi/
+
+There is **no separate Pulumi project**. The AppHost declares a stack; the Aspire pipeline generates `Pulumi.yaml` and `Pulumi.<stack>.yaml` and runs the Pulumi CLI.
+
+This skill is for **consuming** the packages. To add a new `AddPulumiX` package to the library itself, work in that repo and follow its `CLAUDE.md`.
+
+## Prerequisites
+
+- .NET 11 SDK. The packages target `net11.0`, so the AppHost must too.
+- Aspire CLI and Pulumi CLI (`pulumi login` done, or a local backend; see below).
+- An Azure subscription and credentials.
+
+## Core pattern
+
+Packages are on nuget.org, so no extra feed is needed. The package id equals the folder name under `src/` in the repo. Install the core plus one package per resource type:
+
+```bash
+dotnet add package Sheridan.Aspire.Pulumi.Azure.AppContainers
+dotnet add package Sheridan.Aspire.Pulumi.Azure.CosmosDB
+```
+
+```csharp
+var builder = DistributedApplication.CreateBuilder(args);
+
+builder.AddPulumiStack("my-app", "dev").WithOrganization("my-org");
+
+var acaEnv = builder.AddPulumiAzureContainerAppEnvironment("aca-env");
+var cosmos = builder.AddPulumiCosmosDB("cosmos");
+cosmos.AddCosmosDatabase("appdb").AddContainer("items", "/id");
+
+builder.AddDotnetProject("api", "../MyApi/MyApi.csproj")   // Aspire.Hosting.Dotnet, path relative to the AppHost
+    .WithExternalHttpEndpoints()
+    .WithComputeEnvironment(acaEnv)
+    .WithReference(cosmos);
+
+builder.Build().Run();
+```
+
+Rules of thumb:
+
+- **Drop-in swap:** `AddPulumiX` replaces `AddAzureX`, with the same `WithX` calls as the official `Aspire.Hosting.Azure.*` integration. When migrating, change the package and the `Add…` call; keep the rest.
+- `AddProject<Projects.X>` is obsolete in Aspire 17; use `AddDotnetProject` from `Aspire.Hosting.Dotnet`.
+- Prefer `Sheridan.Aspire.Pulumi.Azure.EntraId` (`AddPulumiEntraId`) over the lower-level `Sheridan.Aspire.Pulumi.Entra` (`AddPulumiAzureAdAppRegistration`).
+- Look up the exact package and entry point in the repo's root README package table (Compute, Data, Messaging, AI, Config & security, Networking, Monitoring). Each package has its own `src/<Package>/README.md` with the real signatures; read it before writing code rather than guessing method names.
+
+## Commands
+
+| Goal | Command |
+| --- | --- |
+| Generate the Pulumi program only | `aspire publish` (writes to `<output>/<name>/pulumi/`) |
+| Deploy | `aspire deploy` (checks `pulumi whoami`, creates ESC env and stack if missing, runs `pulumi up`) |
+| Deploy another environment/stack | `aspire deploy -e prod` (stack defaults to the lower-cased environment) |
+| Override stack/ESC | `aspire deploy -- --Pulumi:Stack=qa --Pulumi:Esc=shared/qa,myproj/qa` (or `Pulumi__Stack` / `Pulumi__Esc` env vars) |
+| Tear down | `aspire destroy` or `aspire do pulumi-destroy-<name>` |
+
+Run `aspire publish` first when changing infrastructure and read the generated `Pulumi.yaml` to confirm it looks right.
+
+## Stack configuration
+
+- `.WithOrganization("org")`: Pulumi org (ignored for non-Cloud backends).
+- `.WithProjectName("proj")`: Pulumi project; defaults to the Aspire resource name.
+- `.WithEscEnvironment("project/env1", "project/env2")`: import existing ESC environments (later override earlier). Default is `<name>/<stack>`, created on deploy if missing.
+- `.WithConfig(key, value)` / `.WithConfig(key, value, secret: true)` / `.WithProviderConfig(provider, key, value)`: plain config goes in the stack file; secrets are never written to it and are set with `pulumi config set --secret` during deploy/destroy.
+- **Local backend (no Pulumi Cloud/ESC):** `.WithLocalBackend("/path/to/state")`, or set `PULUMI_BACKEND_URL` / `pulumi login file://...`. `whoami` and ESC are skipped. Set `PULUMI_CONFIG_PASSPHRASE` (empty string for none) for the passphrase secrets provider.
+
+## Multiple stacks
+
+Add several `AddPulumiStack` calls and bind each resource explicitly:
+
+```csharp
+var identityStack = builder.AddPulumiStack("my-app-identity", "identity-dev")
+    .WithProjectName("my-app").WithOrganization("my-org").WithEscEnvironment("identity/dev");
+
+var azureStack = builder.AddPulumiStack("my-app", "azure-dev")
+    .WithProjectName("my-app").WithOrganization("my-org").WithEscEnvironment("azure/dev")
+    .DependsOnStack(identityStack);
+
+builder.AddPulumiAzureAdAppRegistration("app-registration").WithPulumiStack(identityStack);
+var acaEnv = builder.AddPulumiAzureContainerAppEnvironment("aca-env").WithPulumiStack(azureStack);
+```
+
+- With more than one stack, **every** stack-bound resource needs `.WithPulumiStack(...)`.
+- Stacks sharing a project name must have different stack names.
+- `DependsOnStack` only orders deploy steps (not `publish`). Cross-stack references already order automatically; use it only for dependencies Aspire can't see.
+
+## Naming
+
+Azure names derive from project name + Aspire resource name + stack name, shortened deterministically to fit each type's limits. Pin one with `WithAzureName(AzureNameKind.X, "name")`. See the naming concept page.
+
+## Customizing generated resources
+
+`ConfigureInfrastructure` is available on supported resources, but it edits a property bag of the generated YAML, **not** typed Azure.Provisioning objects:
+
+```csharp
+kv.ConfigureInfrastructure(infra =>
+{
+    infra.KeyVaultService.Set("properties.enableSoftDelete", true);
+});
+```
+
+- Paths follow the `azure-native` schema (`pulumi package get-schema azure-native`); the first segment is the resource's input property (a Vault's settings sit under `properties.`).
+- Values may be literals, `PulumiExpr` results or `${res.prop}` strings. Pulumi YAML has no operators or ternaries; resolve conditions in C# at generation time.
+- Which resources have an overlay, and their root properties, is documented per service under `reference/overlays` in the docs site.
+
+## How deploy is ordered
+
+Each stack runs `pulumi-publish` → `pulumi-provision` → `pulumi-deploy`. Provision creates infrastructure (so registries, endpoints and hosts exist), images are built and pushed, then deploy regenerates the program and creates the app resources (container apps, web apps, Kubernetes workloads). Anything that depends on an app (e.g. an API Management backend pointing at a container app FQDN) is created in the deploy step with the app.
+
+## Run mode
+
+Under `aspire start`/F5, deploy-only resources (stack, resource groups, registry, ACA environment, Entra registrations, AKS, network) are hidden from the dashboard. Emulator-backed ones (Cosmos DB, Storage via Azurite, Service Bus) stay visible. Call `HideInRunMode()` on your own deploy-only resource builders to match.
+
+## Troubleshooting
+
+- *Build errors about target framework:* the AppHost must target `net11.0`.
+- *`whoami` fails:* run `pulumi login`, or configure a local backend.
+- *"every resource must call WithPulumiStack":* more than one stack exists; bind them all.
+- *Pulumi says a resource "will be destroyed but was not specified in --target list":* usually handled by the provision step; re-run `aspire deploy` and report it as a bug with the generated `Pulumi.yaml` if it persists.
+- *Entra ID breaking change:* `WithRedirectUris`, `WithApplicationOwners`, `WithServicePrincipalOwners`, `WithOwners`, `WithIdTokenIssuance` now throw `InvalidOperationException` on existing applications, and `AsExistingApplication` throws if such settings were applied first.
+- Unsure of an API or resource token: read the package README, the docs site, or the repo source rather than guessing.
