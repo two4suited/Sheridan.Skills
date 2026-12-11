@@ -12,6 +12,7 @@ Releasing means **pushing a tag**. A tag-triggered GitHub Actions workflow does 
 - `git fetch --tags origin`, then confirm you're on the default branch, up to date with `origin`, with a clean working tree. Release only from the default branch.
 - Confirm the code to release is merged: no open PR the user expects to be included (`gh pr list`).
 - Confirm CI on the default branch's head commit is green (`gh run list --branch main --limit 3`).
+- For multi-package repos, check that any new project is packable and included in the pack step (e.g. under `src/`, in the solution, `IsPackable` not false) before tagging; `dotnet pack` locally if unsure.
 - Confirm a tag-triggered workflow exists: look in `.github/workflows/` for `on: push: tags:` (or `release`). If there isn't one, stop and tell the user; don't tag, since nothing would publish.
 
 ## 2. Decide: package or app
@@ -44,9 +45,12 @@ Find the latest tag of the right scheme: `git tag --list 'v*' --sort=-v:refname 
 Make sure the tag doesn't exist (`git rev-parse -q --verify refs/tags/<tag>`). Then, after the user has confirmed the version:
 
 ```bash
-git tag -a <tag> -m "<tag>"
+git fetch origin
+git tag -a <tag> -m "<tag>" origin/main   # tag the tip of origin/main
 git push origin <tag>
 ```
+
+**Push the tag only. Never run `gh release create`** (or create a GitHub Release any other way) before or after: the workflow creates the Release itself, and a pre-existing Release makes it fail.
 
 Pushing a tag publishes to external registries or production and is hard to reverse, so only do this after the confirmation above (for apps, the user's request to release counts as that). Never force-push or move an existing tag.
 
@@ -59,9 +63,13 @@ gh run watch <run-id> --exit-status
 
 Then verify the outcome: `gh release view <tag>` exists and shows the expected notes/assets, and (for packages) the new version is visible on the registry.
 
+- **NuGet:** check the workflow's pack step output (e.g. `ls -1 artifacts`) lists every expected package, then `https://www.nuget.org/packages/<PackageId>`. A brand-new package can take up to an hour to validate and index, so don't treat a missing page right away as a failure.
+- Publishing may use trusted publishing (OIDC) with a repo variable such as `NUGET_USER` rather than a stored API key. If auth fails, check that variable and the registry's trusted-publisher config instead of looking for a key.
+
 ## 6. If it fails
 
 - Report the failing step and log excerpt (`gh run view <run-id> --log-failed`). Don't retry blindly.
+- If a Release for the tag already exists (someone created one by hand), the workflow fails at the release step: delete that Release (with the user's OK) and re-run the workflow.
 - If the workflow failed **before** anything was published, fix the cause on `main` via the normal PR flow, then delete the tag (`git push origin :refs/tags/<tag>` and `git tag -d <tag>`, only with the user's OK) and release again. If it failed **after** publishing, never reuse the version: registries won't accept it again. Cut the next patch (or next same-day counter) instead.
 
 ## 7. Report
