@@ -135,6 +135,12 @@ Each stack runs `pulumi-publish` → `pulumi-provision` → `pulumi-deploy`. Pro
 - FrontDoor now emits a `{frontdoor}Id` stack output, exposed as `AzureFrontDoorResource.IdOutputReference`.
 - WebPubSub hubs deploy after the apps their event handlers point at.
 
+## Stack outputs and Web PubSub handlers
+
+- A `PulumiOutputReference` (e.g. `kv.Resource.VaultUri`, Front Door `IdOutputReference`) can be used as a resource property, option, variable or stack output in the **same stack**; it becomes the `${...}` expression behind that output. A reference to another stack's output fails at generation (`aspire publish`/`deploy`), not at `pulumi up`.
+- Stack outputs can only be read after `aspire deploy` has created the stack. Under `aspire run` a resource given one fails to start, so pass them only in publish mode (`if (builder.ExecutionContext.IsPublishMode)`), e.g. the Entra `ClientId`, and supply your own value (user secrets) for local runs. `IdOutputReference` needs the Front Door bound with `.WithPulumiStack(stack)`.
+- `hub.AddEventHandler(...)` takes a literal URL or a `ReferenceExpression`. An endpoint of an app in a Container Apps or App Service environment of the same stack resolves to its deployed URL (Container Apps need `WithExternalHttpEndpoints()`); a `PulumiOutputReference` (e.g. a Front Door URL) works too. Bind the service with `.WithPulumiStack(...)`. Customize each hub on its own builder (`hub.ConfigureInfrastructure(infra => infra.Hub.Set(...))`); `WebPubSubService.Hubs` is obsolete.
+
 ## Run mode
 
 Under `aspire start`/F5, deploy-only resources (stack, resource groups, registry, ACA environment, Entra registrations, AKS, network) are hidden from the dashboard. Emulator-backed ones (Cosmos DB, Storage via Azurite, Service Bus) stay visible. Call `HideInRunMode()` on your own deploy-only resource builders to match.
