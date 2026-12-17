@@ -67,8 +67,8 @@ Run `aspire publish` first when changing infrastructure and read the generated `
 - `.WithOrganization("org")`: Pulumi org (ignored for non-Cloud backends).
 - `.WithProjectName("proj")`: Pulumi project; defaults to the Aspire resource name.
 - `.WithEscEnvironment("project/env1", "project/env2")`: import existing ESC environments (later override earlier). Default is `<name>/<stack>`, created on deploy if missing.
-- `.WithConfig(key, value)` / `.WithConfig(key, value, secret: true)` / `.WithProviderConfig(provider, key, value)`: plain config goes in the stack file; secrets are never written to it and are set with `pulumi config set --secret` during deploy/destroy.
-- **Local backend (no Pulumi Cloud/ESC):** `.WithLocalBackend("/path/to/state")`, or set `PULUMI_BACKEND_URL` / `pulumi login file://...`. `whoami` and ESC are skipped. Set `PULUMI_CONFIG_PASSPHRASE` (empty string for none) for the passphrase secrets provider.
+- `.WithConfig(key, value)` / `.WithConfig(key, value, secret: true)` / `.WithProviderConfig(provider, key, value)`: plain config goes in the stack file; secrets are never written to it and are set with `pulumi config set --secret` during deploy/destroy. Since v3.5.1 the same holds for secret parameters used as environment variables and for secret stack outputs: they are set as encrypted stack config, never written to `Pulumi.yaml`. Earlier versions wrote them in plain text, so rotate any that were in a committed or shared `Pulumi.yaml`.
+- **Local backend (no Pulumi Cloud/ESC):** `.WithLocalBackend("/path/to/state")`, or set `PULUMI_BACKEND_URL` / `pulumi login file://...`. `whoami` and ESC are skipped. Set `PULUMI_CONFIG_PASSPHRASE` (empty string for none) for the passphrase secrets provider; deploying with secrets needs the stack's secrets provider, so this is required with a local backend. If you run `pulumi up` by hand on an `aspire publish` project, first set each `aspireSecret…` key with `pulumi config set --secret` (publish sets no config).
 
 ## Multiple stacks
 
@@ -127,6 +127,19 @@ builder.AddCSharpApp("api", "Api/Api.csproj")
 ## How deploy is ordered
 
 Each stack runs `pulumi-publish` → `pulumi-provision` → `pulumi-deploy`. Provision creates infrastructure (so registries, endpoints and hosts exist), images are built and pushed, then deploy regenerates the program and creates the app resources (container apps, web apps, Kubernetes workloads). Anything that depends on an app (e.g. an API Management backend pointing at a container app FQDN) is created in the deploy step with the app.
+
+## Network security perimeters and upgrades
+
+- `WithNetworkSecurityPerimeter` (Enforced mode, the default) now accepts Key Vault, Storage, Cosmos DB, Event Hubs, Service Bus and SQL Server, and sets `publicNetworkAccess: SecuredByPerimeter` on them (Key Vault: `properties.publicNetworkAccess`). Only the perimeter's access rules then allow public traffic, so add inbound rules for your apps and for the SQL database role script (the deployment fails without one). Learning mode and existing resources are untouched; `ConfigureInfrastructure` can set another value.
+- `IPulumiAzureResourceWithId` moved to the Base package: upgrade the Network package together with the Base and resource packages, or the build fails.
+- FrontDoor now emits a `{frontdoor}Id` stack output, exposed as `AzureFrontDoorResource.IdOutputReference`.
+- WebPubSub hubs deploy after the apps their event handlers point at.
+
+## Stack outputs and Web PubSub handlers
+
+- A `PulumiOutputReference` (e.g. `kv.Resource.VaultUri`, Front Door `IdOutputReference`) can be used as a resource property, option, variable or stack output in the **same stack**; it becomes the `${...}` expression behind that output. A reference to another stack's output fails at generation (`aspire publish`/`deploy`), not at `pulumi up`.
+- Stack outputs can only be read after `aspire deploy` has created the stack. Under `aspire run` a resource given one fails to start, so pass them only in publish mode (`if (builder.ExecutionContext.IsPublishMode)`), e.g. the Entra `ClientId`, and supply your own value (user secrets) for local runs. `IdOutputReference` needs the Front Door bound with `.WithPulumiStack(stack)`.
+- `hub.AddEventHandler(...)` takes a literal URL or a `ReferenceExpression`. An endpoint of an app in a Container Apps or App Service environment of the same stack resolves to its deployed URL (Container Apps need `WithExternalHttpEndpoints()`); a `PulumiOutputReference` (e.g. a Front Door URL) works too. Bind the service with `.WithPulumiStack(...)`. Customize each hub on its own builder (`hub.ConfigureInfrastructure(infra => infra.Hub.Set(...))`); `WebPubSubService.Hubs` is obsolete.
 
 ## Run mode
 
