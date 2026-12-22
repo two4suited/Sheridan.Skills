@@ -2,6 +2,19 @@
 
 Skills for GitHub workflow and Sheridan-specific Aspire/.NET development, as a Claude Code plugin marketplace.
 
+## Updates
+
+The plugin has no `version` on purpose, in both `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`. Claude Code then uses the commit as the version, so every merge to `main` is an update. With a fixed version, installed copies stay on the old skills until someone raises it. To get the latest skills, run this in a shell:
+
+```bash
+claude plugin marketplace update sheridan
+claude plugin update sheridan-skills@sheridan
+```
+
+Then restart Claude Code to load them.
+
+Claude Code doesn't update plugins from this marketplace by itself unless you [turn on auto-update](https://code.claude.com/docs/en/plugins/host-marketplace#turn-on-auto-update) for it.
+
 ## Official Aspire skills
 
 General Aspire skills (project creation, orchestration, deployment, monitoring) are maintained by Microsoft in [microsoft/aspire-skills](https://github.com/microsoft/aspire-skills) and are **not** duplicated here. Install them alongside this plugin:
