@@ -22,14 +22,40 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    env:
+      UPDATE_BRANCH: chore/upstream-skill-update
     steps:
       - uses: actions/checkout@v4
+
+      # Until the update PR is merged, main still has the old versions. Compare with the versions on
+      # the PR branch instead, so that one upstream change starts one Claude run.
+      - name: Find an open update PR
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number=$(gh pr list --head "$UPDATE_BRANCH" --state open --json number,isCrossRepository \
+            --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          if [ -n "$number" ]; then
+            git fetch --depth=1 origin "$UPDATE_BRANCH"
+            git show FETCH_HEAD:.github/tracked-versions.json > "$RUNNER_TEMP/tracked-versions.json"
+            cp "$RUNNER_TEMP/tracked-versions.json" .github/tracked-versions.json
+          fi
 
       - name: Check for new upstream versions
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
         run: scripts/check-versions.sh
+
+      - name: Continue on the open update PR's branch
+        if: steps.pr.outputs.number != '' && (steps.check.outputs.changed == 'true' || inputs.force)
+        run: |
+          cp .github/tracked-versions.json "$RUNNER_TEMP/tracked-versions.json"
+          git fetch origin "+refs/heads/$UPDATE_BRANCH:refs/remotes/origin/$UPDATE_BRANCH"
+          git checkout --force -B "$UPDATE_BRANCH" "origin/$UPDATE_BRANCH"
+          cp "$RUNNER_TEMP/tracked-versions.json" .github/tracked-versions.json
 
       - name: Update skills with Claude
         if: steps.check.outputs.changed == 'true' || inputs.force
@@ -45,7 +71,7 @@ jobs:
             ${{ steps.check.outputs.summary }}
 
             Source repos and the skills that depend on them:
-            - two4suited/Sheridan.Aspire.Pulumi   -> skills/aspire-pulumi
+            - two4suited/Sheridan.Aspire.Pulumi   -> skills/aspire-pulumi, skills/release-notes (its release-notes workflow and script)
             - two4suited/Sheridan.Typespec.Aspnet -> skills/typespec-aspnet, skills/aspire-typespec-api
             - two4suited/Sheridan.Templates       -> skills/aspire-templates, skills/add-aspire-template, skills/aspire-entra-auth, skills/aspire-typespec-api
 
@@ -55,4 +81,8 @@ jobs:
             3. Only edit the skills listed above; do not create new skills. If a change has no home in them, mention it in the PR description instead.
             4. Do not invent details; only write what you verified in the upstream repo.
 
-            Do not edit .github/tracked-versions.json by hand beyond what is already changed in the working tree. When done, create branch `chore/upstream-skill-update`, commit all changes (including .github/tracked-versions.json), push, and open a PR to main titled "Update skills for upstream releases" listing each version bump and what changed in the skills. If nothing in the skills needs to change, still commit and PR only the tracked-versions.json update.
+            Do not edit .github/tracked-versions.json by hand beyond what is already changed in the working tree. If nothing in the skills needs to change, still commit the tracked-versions.json update.
+
+            Open update PR: ${{ steps.pr.outputs.number || 'none' }}
+            - If it is "none", create branch `chore/upstream-skill-update` from the current checkout, commit all changes (including .github/tracked-versions.json), push, and open a PR to main titled "Update skills for upstream releases" listing each version bump and what changed in the skills. If that branch is left over on the remote from an earlier PR, overwrite it.
+            - If it is a number, its branch `chore/upstream-skill-update` is already checked out. Commit only what the versions above need, push to that branch, and add the new version bumps to that PR's description. Do not open another PR.
