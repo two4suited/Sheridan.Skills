@@ -28,7 +28,7 @@ On Aspire 17+, `aspire agent init` writes the same settings for you. The skills 
 
 ## Issues
 
-- `triage-issues`: label every open issue with a type, priority, area and status, find duplicates and fixed issues, and say what to work on next.
+- `triage-issues`: label every open issue with a type, priority, `now`/`next`/`later`, area and status, find duplicates and fixed issues, and say what to work on next.
 
 `skills/triage-issues/SKILL.md` is the source. `.claude/skills/triage-issues` links to it here, and Sheridan.Aspire.Pulumi, Sheridan.Typespec.Aspnet and Sheridan.Aspire.Platform each keep a copy at `.claude/skills/triage-issues/SKILL.md`, so it works there without installing the plugin. Change it here first, then copy the file to those three.
 
