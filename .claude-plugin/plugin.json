@@ -1,7 +1,7 @@
 {
   "name": "sheridan-skills",
   "description": "Sheridan skills for GitHub workflow (issues, releases, repo setup) and Aspire/.NET development (templates, Pulumi, Entra auth, TypeSpec).",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "Brian Sheridan",
     "url": "https://github.com/two4suited"
