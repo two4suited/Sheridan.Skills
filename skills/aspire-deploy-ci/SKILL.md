@@ -54,12 +54,16 @@ jobs:
     runs-on: ubuntu-latest
     environment: production        # required reviewers configured on this environment
     env:
+      # The Pulumi Azure providers sign in themselves; they don't use the azure/login session.
       ARM_USE_OIDC: 'true'
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with: { global-json-file: global.json }
-      - uses: azure/login@v2
+      - uses: azure/login@v2             # for the Azure CLI: `aspire deploy` runs `az acr login`
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -70,11 +74,13 @@ jobs:
           organization: my-org
           requested-token-type: urn:pulumi:token-type:access_token:organization
       # Install the Aspire CLI using the method in the current Aspire docs (install script or tool).
-      - run: aspire deploy -e prod
+      - run: aspire deploy -e prod -- --Pulumi:Stack=prod
 ```
 
 - Pin to the major tags above, but verify the current majors and inputs of `azure/login`, `pulumi/actions`, `pulumi/auth-actions` and `actions/*` when you write the file, and prefer pinning third-party actions by commit SHA if the repo does that elsewhere.
-- `aspire deploy -e prod` selects the stack named for the environment, and `--Pulumi:Stack=...` / `--Pulumi:Esc=...` override it (see the command table in `aspire-pulumi`). Plain-text config is generated; secrets come from ESC or `pulumi config set --secret`, never from the workflow file.
+- **Name the stack in every deploy job.** `-e prod` selects the stack `prod` only when the AppHost doesn't pin one: with `AddPulumiStack("my-app", "dev")`, `aspire deploy -e prod` deploys to `dev`. `--Pulumi:Stack=prod` wins over a pinned name. With several stacks in the AppHost, pass one `--Pulumi:Stacks:<name>=...` for each instead (see `aspire-pulumi`).
+- **Both sign-ins are needed.** With `ARM_USE_OIDC` the Pulumi `azure-native` provider requests its own GitHub token and fails without `ARM_CLIENT_ID` and `ARM_TENANT_ID`; it doesn't fall back to the Azure CLI session. This comes from the provider's source; the workflow has not been run against Azure from here, so check the first staging deploy.
+- Plain-text config is generated; secrets come from ESC or `pulumi config set --secret`, never from the workflow file.
 - Run `aspire publish` first in a PR job and upload the generated `Pulumi.yaml`/stack output as an artifact so reviewers can see what changes. For infra previews on PRs, run a `pulumi preview` equivalent only if the stack is safe to read from CI.
 - Staging first: a `deploy-staging` job (`environment: staging`) then `deploy-production` with `needs:`. Each environment has its own federated credential subject and variables.
 - Containers: `aspire deploy` builds and pushes images to the registry it provisions; the identity needs push rights (AcrPush) there.

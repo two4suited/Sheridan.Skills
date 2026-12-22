@@ -29,7 +29,7 @@ dotnet add package Sheridan.Aspire.Pulumi.Azure.CosmosDB
 ```csharp
 var builder = DistributedApplication.CreateBuilder(args);
 
-builder.AddPulumiStack("my-app", "dev").WithOrganization("my-org");
+builder.AddPulumiStack("my-app").WithOrganization("my-org");
 
 var acaEnv = builder.AddPulumiAzureContainerAppEnvironment("aca-env");
 var cosmos = builder.AddPulumiCosmosDB("cosmos");
@@ -45,6 +45,7 @@ builder.Build().Run();
 
 Rules of thumb:
 
+- **Don't pin the stack name in a single-stack app.** With `AddPulumiStack("my-app")` the stack is the lower-cased environment. A second argument, as in `AddPulumiStack("my-app", "dev")`, pins it, and then `aspire deploy -e prod` still deploys to `dev`.
 - **Drop-in swap:** `AddPulumiX` replaces `AddAzureX`, with the same `WithX` calls as the official `Aspire.Hosting.Azure.*` integration. When migrating, change the package and the `Add…` call; keep the rest.
 - `AddProject<Projects.X>` is obsolete in Aspire 17; use `AddDotnetProject` from `Aspire.Hosting.Dotnet`.
 - Prefer `Sheridan.Aspire.Pulumi.Azure.EntraId` (`AddPulumiEntraId`) over the lower-level `Sheridan.Aspire.Pulumi.Entra` (`AddPulumiAzureAdAppRegistration`).
@@ -56,8 +57,9 @@ Rules of thumb:
 | --- | --- |
 | Generate the Pulumi program only | `aspire publish` (writes to `<output>/<name>/pulumi/`) |
 | Deploy | `aspire deploy` (checks `pulumi whoami`, creates ESC env and stack if missing, runs `pulumi up`) |
-| Deploy another environment/stack | `aspire deploy -e prod` (stack defaults to the lower-cased environment) |
-| Override stack/ESC | `aspire deploy -- --Pulumi:Stack=qa --Pulumi:Esc=shared/qa,myproj/qa` (or `Pulumi__Stack` / `Pulumi__Esc` env vars) |
+| Deploy another environment/stack | `aspire deploy -e prod`. This selects the stack (`prod`) only when `AddPulumiStack` has no second argument and nothing below overrides it |
+| Override stack/ESC | `aspire deploy -- --Pulumi:Stack=qa --Pulumi:Esc=shared/qa,myproj/qa` (or `Pulumi__Stack` / `Pulumi__Esc` env vars). `Pulumi:Stack` renames every stack, and wins over a pinned name |
+| Override one of several stacks | `aspire deploy -- --Pulumi:Stacks:my-app=azure-qa`, with the first argument of `AddPulumiStack` as the key. It wins over `Pulumi:Stack` (since v3.7.0) |
 | Tear down | `aspire destroy` or `aspire do pulumi-destroy-<name>` |
 
 Run `aspire publish` first when changing infrastructure and read the generated `Pulumi.yaml` to confirm it looks right.
@@ -88,6 +90,7 @@ var acaEnv = builder.AddPulumiAzureContainerAppEnvironment("aca-env").WithPulumi
 
 - With more than one stack, **every** stack-bound resource needs `.WithPulumiStack(...)`.
 - Stacks sharing a project name must have different stack names.
+- These names are pinned, so `-e prod` does not change them. Override each one with `--Pulumi:Stacks:<name>=...` to deploy another environment.
 - `DependsOnStack` only orders deploy steps (not `publish`). Cross-stack references already order automatically; use it only for dependencies Aspire can't see.
 
 ## Naming
