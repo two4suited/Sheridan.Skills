@@ -32,7 +32,8 @@ Find the latest tag of the right scheme: `git tag --list 'v*' --sort=-v:refname 
 
 1. List changes since the last tag: `git log <last-tag>..HEAD --oneline` plus the merged PRs (`gh pr list --state merged --search "merged:>=<date of last tag>"`).
 2. Propose a bump: breaking change = **major**, new backwards-compatible feature = **minor**, fixes/docs/internal = **patch**. For `0.x` versions, breaking changes bump minor. First release with no prior tag: propose `v0.1.0` (or `v1.0.0` if the user says it's stable).
-3. Show the proposed version and a short changelog, and **wait for the user's confirmation** (or their override) before tagging.
+3. If the repo plans versions with labels such as `v1.3.0`, list the open issues that carry the proposed version's label, and say so if the proposed number differs from the planned one.
+4. Show the proposed version and a short changelog, and **wait for the user's confirmation** (or their override) before tagging.
 
 ### App: calendar versioning `vYYYY.MM.DD`
 
@@ -75,3 +76,5 @@ Then verify the outcome: `gh release view <tag>` exists and shows the expected n
 ## 7. Report
 
 Give the user: the tag, the workflow run link, the GitHub Release link, and what was published where.
+
+If open issues still carry the released version as a label, say which, and offer `triage-issues` to move them to the next one.
