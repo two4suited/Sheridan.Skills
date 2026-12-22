@@ -5,7 +5,7 @@ description: Triage dependency update pull requests (Dependabot, Renovate, or th
 
 # Triage dependency update PRs
 
-Merging is the user's call for anything beyond patch/minor updates that pass CI. Be conservative with majors and anything that runs in production or CI with secrets.
+Safe updates are merged through `review-and-merge` without asking the user. Be conservative with majors and anything that runs in production or CI with secrets.
 
 ## 1. Inventory
 
@@ -41,18 +41,14 @@ Check out the PR (`gh pr checkout <n>`) and run the repo's build and tests from 
 
 | Situation | Action |
 | --- | --- |
-| Patch/minor, CI green, no flagged breaking change | Recommend merge (squash, as in `work-on-issue`) |
+| Patch/minor, CI green, no flagged breaking change | Merge with `review-and-merge` |
 | Security fix | Prioritise; merge as soon as verified |
-| Major or breaking | Make the code changes on the PR branch (or a new branch) with tests, or defer and file an issue (`create-issue`) listing what must change |
+| Major or breaking | Make the code changes on the PR branch (or a new branch) with tests and merge with `review-and-merge`, or defer and file an issue (`create-issue`) listing what must change |
 | Superseded by a newer PR | Close with a comment pointing to the replacement |
 | Failing for unrelated reasons | Report; don't merge |
 | Wrong/unwanted (e.g. pinned deliberately) | Suggest an `ignore` rule in the config with a reason |
 
-Present a summary table (PR, change, risk, recommendation) and **ask before merging**, unless the user has already said to merge safe updates. When merging a batch, merge one at a time and let `main` CI settle; run `@dependabot rebase` (comment) if a PR falls behind, or rebase locally. Merging with the repo's protection in force (`protect-main-branch`) means required checks must pass; never bypass them.
-
-```bash
-gh pr merge <n> --squash --delete-branch
-```
+Have Opus review each PR before it merges (`review-and-merge`); ask the user only about a stop-and-ask item from step 3 or a choice that is theirs. When merging a batch, merge one at a time and let `main` CI settle; run `@dependabot rebase` (comment) if a PR falls behind, or rebase locally. Merging with the repo's protection in force (`protect-main-branch`) means required checks must pass; never bypass them.
 
 ## 6. Report
 

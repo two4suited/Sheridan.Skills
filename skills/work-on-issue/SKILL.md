@@ -5,7 +5,7 @@ description: End-to-end workflow for resolving a GitHub issue: branch off main, 
 
 # Work on a GitHub issue
 
-Follow these steps in order. Do not skip the review loop or the merge steps.
+Follow these steps in order. Do not skip the review or the merge.
 
 ## 0. Read project conventions first
 
@@ -40,23 +40,10 @@ Commit, push the branch, and run `gh pr create`:
 - Body includes `Closes #<n>`, a summary of what changed, and a note on which READMEs/docs were updated.
 - Follow any commit/PR attribution instructions from the environment.
 
-## 6. Opus review loop (local, read-only)
+## 6. Opus review and merge
 
-Review the PR with a subagent: `Agent` with `model: "opus"`, instructed to be **read-only** (no edits, no commits, no pushes). Give it the PR number/diff (`gh pr diff`), the issue text, and ask it to check correctness, missing tests, README/docs gaps, and consistency with repo conventions, reporting findings ranked by severity.
+Follow the `review-and-merge` skill: a separate read-only Opus review, fix the findings, repeat until clean, then squash-merge. Give the reviewer the issue text as well as the diff. Do not ask the user to review or merge.
 
-Then loop:
+## 7. Report
 
-1. Fix every real finding (push to the PR branch). Push back on, and note, any finding you judge wrong.
-2. Re-run build and tests.
-3. Start a fresh Opus review of the updated diff.
-4. Repeat until Opus reports no important findings. Cap at 5 rounds. If still not clean, stop and report the remaining findings instead of merging.
-
-## 7. Merge
-
-Once the review is clean and build/tests pass:
-
-```bash
-gh pr merge <n> --squash --delete-branch
-```
-
-Do not merge if CI is failing or required checks are pending; wait for them or report. After merging, confirm the issue closed and report: PR link, what changed, README/docs updated, review rounds and notable findings.
+Confirm the issue closed and report: PR link, what changed, README/docs updated, review rounds and notable findings.
