@@ -21,12 +21,12 @@ These commands use REST because some cloud sessions refuse `gh issue` and `gh la
 
 ```bash
 gh api "repos/{owner}/{repo}/labels?per_page=100&page=1"
-gh api "repos/{owner}/{repo}/issues?state=open&per_page=100&page=1" --jq '.[] | select(.pull_request | not)'
+gh api "repos/{owner}/{repo}/issues?state=open&per_page=100&page=1" --jq '.[] | {number, title, pr: (.pull_request != null), user: .user.login, assignees: [.assignees[].login], labels: [.labels[].name]}'
 ```
 
-Ask for the next page until one comes back empty. The `select` drops pull requests, which this endpoint also returns.
+Ask for the next page until one comes back empty. Skip the entries with `pr: true`: this endpoint also returns pull requests.
 
-Read each issue's body and comments (`gh api repos/{owner}/{repo}/issues/<n>/comments`), not only its title. Triage the issues the user named. If they named none, take every open issue that lacks a type or priority label, then check the rest for stale status labels.
+Then read each issue's body (`gh api repos/{owner}/{repo}/issues/<n> --jq .body`) and comments (`gh api "repos/{owner}/{repo}/issues/<n>/comments?per_page=100"`), a few issues at a time so that long output isn't cut off. Don't triage from the title alone. Triage the issues the user named. If they named none, take every open issue that lacks a type or priority label, then check the rest for stale status labels.
 
 ## 2. Choose the labels
 
@@ -39,6 +39,9 @@ Read each issue's body and comments (`gh api repos/{owner}/{repo}/issues/<n>/com
 | Plan | The repo's own, such as `v1.3.0` or `backlog` | Follow the repo's rule. Which version an issue goes in is the user's choice |
 
 If the repo already has a label with the same meaning under another name, use that one instead of adding a second.
+
+- Only the four type labels above count towards "exactly one". Leave a repo's other families, such as `type:docs` or `type:spike`, as they are.
+- `question` means the issue itself asks something. It doesn't replace `needs-info`, although GitHub's description of it is similar.
 
 **Priority** comes from the effect on someone using the project:
 
@@ -54,7 +57,7 @@ A `Severity:` line in the body is a good starting point when the user or their t
 
 - **Duplicate:** compare the cause, not the wording. Two issues are duplicates only if one fix closes both. Otherwise they are related, which is worth a line in the report.
 - **Already fixed:** look for a merged PR or commit that names the issue, and read the code it points at on the default branch.
-- **Being worked on:** an open PR that says `Closes #<n>`, or an assignee. Label it, but don't recommend it as next.
+- **Being worked on:** an open PR that says `Closes #<n>`, or an assignee. Give it its type and priority as usual, but don't recommend it as next.
 - **Not enough to act on:** the code and the issue together don't show what is wrong or wanted. Use `needs-info`.
 - **Blocked:** it waits on another issue or an upstream release. Name what it waits on.
 - **Too big for one PR:** suggest a split in the report.
@@ -80,7 +83,13 @@ gh api -X POST repos/{owner}/{repo}/issues/<n>/labels -f 'labels[]=bug' -f 'labe
 gh api -X DELETE repos/{owner}/{repo}/issues/<n>/labels/priority%3Alow
 ```
 
-Before removing or replacing a label a person set, check the issue's timeline (`.../issues/<n>/timeline`). If the user set it, leave it and mention the disagreement.
+Before removing or replacing a label, find out who set it:
+
+```bash
+gh api "repos/{owner}/{repo}/issues/<n>/events?per_page=100" --jq '.[] | select(.event == "labeled") | {label: .label.name, actor: .actor.login, app: .performed_via_github_app.slug}'
+```
+
+If `app` is null and the actor is a person, they set it by hand: leave it and mention the disagreement. If `app` is set, a tool added it, even when the actor is the user, and you may correct it.
 
 These need the user's go-ahead, so list them in the report and do them once agreed:
 
@@ -102,4 +111,4 @@ Then report, briefly:
 
 For a dry run, add a table of issue, current labels, proposed labels and a reason.
 
-Offer `work-on-issue` for the first one, but don't start it unprompted.
+Offer to work on the first one, with `work-on-issue` where that skill is available, but don't start unprompted.

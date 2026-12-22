@@ -39,7 +39,7 @@ Search the code for the area involved so the issue names real files, commands an
 
 Keep it proportionate: a one-line fix gets a short issue.
 
-**Labels:** one type label (bug, enhancement, documentation, ...) plus a priority (`priority:high`, `priority:medium`, `priority:low`, as `triage-issues` defines them) and any area labels that exist. **Assignee/milestone/project:** only if the user asked.
+**Labels:** one type label (bug, enhancement, documentation, ...) plus any area labels that exist. Where the repo has `priority:*` labels, also add one, as `triage-issues` defines them, except on a question. **Assignee/milestone/project:** only if the user asked.
 
 ## 5. Large requests
 

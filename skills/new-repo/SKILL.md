@@ -40,7 +40,7 @@ Create these, tailored to the stack and kind. Keep each short and real, with no 
 - **CLAUDE.md:** the exact build and test commands, repo layout, where READMEs/docs live, and the versioning scheme, so `work-on-issue` and `release` can read their conventions here.
 - **.github/workflows/ci.yml:** on `pull_request` and `push` to `main`: restore/build/test for the stack. Name the job clearly (e.g. `build`); that name becomes the required check.
 - **.github/ISSUE_TEMPLATE/** (`bug_report.md`, `feature_request.md`) and **.github/pull_request_template.md** (summary, `Closes #`, README/docs updated, tests).
-- **.claude/skills/triage-issues/SKILL.md:** a copy of `triage-issues` from Sheridan.Skills, so issues can be triaged in the repo without installing the plugin. Add the repo to the list of copies in the Sheridan.Skills README.
+- **.claude/skills/triage-issues/SKILL.md:** a copy of `triage-issues` from Sheridan.Skills, so issues can be triaged in the repo without installing the plugin. If the new repo is public, also open a PR in Sheridan.Skills that adds it to the list of copies in the README. Never name a private repo there.
 - **Release workflow stub**, `.github/workflows/release.yml`, triggered by `on: push: tags:`:
   - Package: tag pattern `v[0-9]+.[0-9]+.[0-9]+`; pack and publish to the registry, preferably with trusted publishing (OIDC) instead of stored API keys; then create the GitHub Release.
   - App: tag pattern `v[0-9][0-9][0-9][0-9].[0-9][0-9].[0-9][0-9]*`; build and deploy; then create the GitHub Release.
