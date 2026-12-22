@@ -30,11 +30,13 @@ On Aspire 17+, `aspire agent init` writes the same settings for you. The skills 
 
 - `triage-issues`: label every open issue with a type, priority, `now`/`next`/`later`, version, area and status, find duplicates and fixed issues, and say what to work on next.
 
-`skills/triage-issues/SKILL.md` is the source. `.claude/skills/triage-issues` links to it here, and Sheridan.Aspire.Pulumi, Sheridan.Typespec.Aspnet and Sheridan.Aspire.Platform each keep a copy at `.claude/skills/triage-issues/SKILL.md`, so it works there without installing the plugin. Change it here first, then copy the file to those three.
+`skills/triage-issues/SKILL.md` is the source. `.claude/skills/triage-issues` links to it here, and Sheridan.Aspire.Pulumi, Sheridan.Typespec.Aspnet, Sheridan.Aspire.Platform and Sheridan.Templates each keep a copy at `.claude/skills/triage-issues/SKILL.md`, so it works there without installing the plugin. Change it here first, then copy the file to those four.
 
 ## Pull requests
 
 - `review-and-merge`: the standing rule for every pull request. Claude Opus reviews it, the findings are fixed, and it is merged without waiting for a human review. The other skills that open or handle pull requests finish with it.
+
+Sheridan.Templates keeps a copy at `.claude/skills/review-and-merge/SKILL.md`. Change it here first, then copy the file there.
 
 ## Architecture decisions
 
