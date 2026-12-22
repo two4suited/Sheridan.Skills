@@ -75,3 +75,5 @@ Then verify the outcome: `gh release view <tag>` exists and shows the expected n
 ## 7. Report
 
 Give the user: the tag, the workflow run link, the GitHub Release link, and what was published where.
+
+If open issues still carry the released version as a label, say which, and offer `triage-issues` to move them to the next one.
