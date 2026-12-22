@@ -11,6 +11,8 @@ claude plugin marketplace update sheridan
 claude plugin update sheridan-skills@sheridan
 ```
 
+Then restart Claude Code to load them.
+
 Claude Code doesn't update plugins from this marketplace by itself unless you [turn on auto-update](https://code.claude.com/docs/en/plugins/host-marketplace#turn-on-auto-update) for it.
 
 ## Official Aspire skills
