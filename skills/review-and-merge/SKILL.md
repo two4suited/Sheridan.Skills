@@ -7,7 +7,7 @@ description: The standing rule for every pull request. Claude Opus reviews it, t
 
 The user does not review pull requests. Opus reviews them, and then they get merged. Do the whole workflow without asking: don't request the user's review, don't hand over a PR as "ready for you to review", and don't leave a finished PR open.
 
-Where the repo's `AGENTS.md`, `CLAUDE.md` or `CONTRIBUTING.md` sets its own review or merge steps (reviewer agent, comment layout, merge method, whether to wait for checks), follow those for that step.
+Where the repo sets its own review or merge steps (reviewer agent, which model fixes findings, comment layout, merge method, whether to wait for checks), follow those for that step. Look in `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md` and `.claude/skills/`. If the merge method isn't written down, use the one recent merges on `main` used.
 
 ## 1. Opus review (read-only)
 
@@ -28,15 +28,19 @@ Post the result on the PR before merging: each finding with its solution, or why
 
 ## 3. Merge
 
-Mark a draft PR ready first. Unless the repo says otherwise, wait for running checks, then squash-merge the commit that was reviewed:
+Unless the repo says otherwise, wait for running checks, then squash-merge. `<sha>` is the head that was reviewed, or the head after minor fixes you checked yourself:
 
 ```bash
+gh pr ready <n>          # drafts only
 gh pr merge <n> --squash --delete-branch --match-head-commit <sha>
 ```
 
 Where `gh pr` commands are refused (some cloud sessions allow only REST), use:
 
 ```bash
+gh api repos/{owner}/{repo}/commits/<sha>/check-runs                       # checks
+gh api repos/{owner}/{repo}/issues/<n>/comments -f body='<review result>'  # post the result
+gh api -X POST repos/{owner}/{repo}/pulls/<n>/ccr/ready_for_review         # drafts only; Claude Code cloud sessions
 gh api -X PUT repos/{owner}/{repo}/pulls/<n>/merge -f merge_method=squash -f sha=<sha>
 ```
 
@@ -50,6 +54,6 @@ Afterward, tell the user what merged, with the PR link, and any notable findings
 
 - The user said to leave this PR open or wants to look at it first.
 - The review is still not clean after 5 rounds, or a finding needs a decision only the user can make.
-- The PR comes from an outside contributor, not the user, their sessions or their bots.
+- The PR comes from an outside contributor, not the user, their sessions or their bots (Dependabot, Renovate, GitHub Actions).
 
 This rule covers merging only. Release tags and production deploys still need the user's request.

@@ -28,7 +28,7 @@ gh pr list --head "release-notes/<tag>"
 ```
 
 - Confirm the PR exists, its diff only adds the new tag's entry below the marker, and the notes read correctly.
-- Merge it with `review-and-merge`; no need to ask the user. Merging redeploys the docs, so watch the docs deploy afterward.
+- If the workflow has not already merged it, merge it with `review-and-merge`; no need to ask the user. Merging redeploys the docs, so watch the docs deploy afterward.
 
 ## Backfill an older tag
 
