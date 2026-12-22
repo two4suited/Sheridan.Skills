@@ -5,7 +5,7 @@ description: Protect the default branch (main) of a new GitHub repository with a
 
 # Protect the main branch of a new repo
 
-Pairs with `work-on-issue`: all changes reach `main` through a PR, and the PR is merged with squash.
+Pairs with `review-and-merge`: all changes reach `main` through a PR, Opus reviews it, and it is merged with squash.
 
 ## 0. Preconditions
 
