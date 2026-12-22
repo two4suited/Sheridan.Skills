@@ -29,7 +29,7 @@ dotnet add package Sheridan.Aspire.Pulumi.Azure.CosmosDB
 ```csharp
 var builder = DistributedApplication.CreateBuilder(args);
 
-builder.AddPulumiStack("my-app", "dev").WithOrganization("my-org");
+builder.AddPulumiStack("my-app").WithOrganization("my-org");
 
 var acaEnv = builder.AddPulumiAzureContainerAppEnvironment("aca-env");
 var cosmos = builder.AddPulumiCosmosDB("cosmos");
@@ -45,6 +45,7 @@ builder.Build().Run();
 
 Rules of thumb:
 
+- **Don't pin the stack name in a single-stack app.** With `AddPulumiStack("my-app")` the stack is the lower-cased environment. A second argument, as in `AddPulumiStack("my-app", "dev")`, pins it, and then `aspire deploy -e prod` still deploys to `dev`.
 - **Drop-in swap:** `AddPulumiX` replaces `AddAzureX`, with the same `WithX` calls as the official `Aspire.Hosting.Azure.*` integration. When migrating, change the package and the `Add…` call; keep the rest.
 - `AddProject<Projects.X>` is obsolete in Aspire 17; use `AddDotnetProject` from `Aspire.Hosting.Dotnet`.
 - Prefer `Sheridan.Aspire.Pulumi.Azure.EntraId` (`AddPulumiEntraId`) over the lower-level `Sheridan.Aspire.Pulumi.Entra` (`AddPulumiAzureAdAppRegistration`).
@@ -56,8 +57,9 @@ Rules of thumb:
 | --- | --- |
 | Generate the Pulumi program only | `aspire publish` (writes to `<output>/<name>/pulumi/`) |
 | Deploy | `aspire deploy` (checks `pulumi whoami`, creates ESC env and stack if missing, runs `pulumi up`) |
-| Deploy another environment/stack | `aspire deploy -e prod` (stack defaults to the lower-cased environment) |
-| Override stack/ESC | `aspire deploy -- --Pulumi:Stack=qa --Pulumi:Esc=shared/qa,myproj/qa` (or `Pulumi__Stack` / `Pulumi__Esc` env vars) |
+| Deploy another environment/stack | `aspire deploy -e prod`. This selects the stack (`prod`) only when `AddPulumiStack` has no second argument and nothing below overrides it |
+| Override stack/ESC | `aspire deploy -- --Pulumi:Stack=qa --Pulumi:Esc=shared/qa,myproj/qa` (or `Pulumi__Stack` / `Pulumi__Esc` env vars). `Pulumi:Stack` renames every stack, and wins over a pinned name. It doesn't change an explicit `WithEscEnvironment` |
+| Override one of several stacks | `aspire deploy -- --Pulumi:Stacks:my-app=azure-qa`, with the first argument of `AddPulumiStack` as the key. It wins over `Pulumi:Stack` (since v3.7.0) |
 | Tear down | `aspire destroy` or `aspire do pulumi-destroy-<name>` |
 
 Run `aspire publish` first when changing infrastructure and read the generated `Pulumi.yaml` to confirm it looks right.
@@ -66,7 +68,7 @@ Run `aspire publish` first when changing infrastructure and read the generated `
 
 - `.WithOrganization("org")`: Pulumi org (ignored for non-Cloud backends).
 - `.WithProjectName("proj")`: Pulumi project; defaults to the Aspire resource name.
-- `.WithEscEnvironment("project/env1", "project/env2")`: import existing ESC environments (later override earlier). Default is `<name>/<stack>`, created on deploy if missing.
+- `.WithEscEnvironment("project/env1", "project/env2")`: import existing ESC environments (later override earlier). Default is `<project>/<stack>`, created on deploy if missing.
 - `.WithConfig(key, value)` / `.WithConfig(key, value, secret: true)` / `.WithProviderConfig(provider, key, value)`: plain config goes in the stack file; secrets are never written to it and are set with `pulumi config set --secret` during deploy/destroy. Since v3.5.1 the same holds for secret parameters used as environment variables and for secret stack outputs: they are set as encrypted stack config, never written to `Pulumi.yaml`. Earlier versions wrote them in plain text, so rotate any that were in a committed or shared `Pulumi.yaml`.
 - **Local backend (no Pulumi Cloud/ESC):** `.WithLocalBackend("/path/to/state")`, or set `PULUMI_BACKEND_URL` / `pulumi login file://...`. `whoami` and ESC are skipped. Set `PULUMI_CONFIG_PASSPHRASE` (empty string for none) for the passphrase secrets provider; deploying with secrets needs the stack's secrets provider, so this is required with a local backend. If you run `pulumi up` by hand on an `aspire publish` project, first set each `aspireSecret…` key with `pulumi config set --secret` (publish sets no config).
 
@@ -88,6 +90,7 @@ var acaEnv = builder.AddPulumiAzureContainerAppEnvironment("aca-env").WithPulumi
 
 - With more than one stack, **every** stack-bound resource needs `.WithPulumiStack(...)`.
 - Stacks sharing a project name must have different stack names.
+- These names are pinned, so `-e prod` does not change them. `--Pulumi:Stacks:<name>=...` renames one stack, but **an explicit `WithEscEnvironment` stays as written**, so a renamed `prod` stack would still get the `dev` secrets and config here. `--Pulumi:Esc` replaces the list on every stack. In an app with several environments, build both names from `builder.Environment.EnvironmentName`, or leave out `WithEscEnvironment` so that it defaults to `<project>/<stack>`.
 - `DependsOnStack` only orders deploy steps (not `publish`). Cross-stack references already order automatically; use it only for dependencies Aspire can't see.
 
 ## Naming
