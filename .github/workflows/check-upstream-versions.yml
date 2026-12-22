@@ -70,6 +70,8 @@ jobs:
 
             ${{ steps.check.outputs.summary }}
 
+            If no versions are listed above, this is a forced run: check every skill below against the current version of its repo.
+
             Source repos and the skills that depend on them:
             - two4suited/Sheridan.Aspire.Pulumi   -> skills/aspire-pulumi, skills/release-notes (its release-notes workflow and script)
             - two4suited/Sheridan.Typespec.Aspnet -> skills/typespec-aspnet, skills/aspire-typespec-api
@@ -85,4 +87,4 @@ jobs:
 
             Open update PR: ${{ steps.pr.outputs.number || 'none' }}
             - If it is "none", create branch `chore/upstream-skill-update` from the current checkout, commit all changes (including .github/tracked-versions.json), push, and open a PR to main titled "Update skills for upstream releases" listing each version bump and what changed in the skills. If that branch is left over on the remote from an earlier PR, overwrite it.
-            - If it is a number, its branch `chore/upstream-skill-update` is already checked out. Commit only what the versions above need, push to that branch, and add the new version bumps to that PR's description. Do not open another PR.
+            - If it is a number, its branch `chore/upstream-skill-update` is already checked out. Commit only what this run needs, push to that branch, and add the new version bumps to that PR's description. Do not open another PR.

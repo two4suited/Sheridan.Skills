@@ -11,7 +11,7 @@ Releasing means **pushing a tag**. A tag-triggered GitHub Actions workflow does 
 
 - **Package:** release without asking. The user doesn't want to be in the loop for releases. Do it when they ask, or when every issue planned for the version is closed and merged, not after every merge. Tell them afterward what was released.
 - **Major version of a package** (`1.0` and later): ask first, because it breaks people who use it.
-- **App:** the tag deploys to production, so it needs the user's request.
+- **App:** the tag deploys to production, so it needs the user's request. The same goes for a package whose tag also deploys an app or infrastructure to production. Updating a documentation site doesn't count as a production deploy.
 
 Where the repo's `AGENTS.md`, `CLAUDE.md` or release docs set their own rule, follow that.
 
@@ -28,9 +28,9 @@ Where the repo's `AGENTS.md`, `CLAUDE.md` or release docs set their own rule, fo
 Infer from the repo, and ask the user only if it's unclear or mixed:
 
 - **Package** if it publishes to a registry: `IsPackable`/`PackageId` in a `.csproj`, `package.json` without `"private": true` and with a publish step, `pyproject.toml` with a build backend, a `nuget push` / `npm publish` step in the workflow.
-- **App** if the workflow deploys something (container image, cloud deploy, site) and nothing is published to a package registry.
+- **App** if the workflow deploys something (container image, cloud deploy, web app) and nothing is published to a package registry.
 
-If a repo contains both, ask which is being released. If one tag both publishes a package and deploys to production, treat it as an app.
+If a repo contains both, ask which is being released. If one tag does both, use semantic versioning.
 
 ## 3. Choose the version
 

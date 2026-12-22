@@ -58,7 +58,8 @@ The tag must already have a published GitHub Release (`gh release view <tag>`). 
 ## Troubleshooting
 
 - **Workflow ran but no PR / "not permitted to create pull requests":** repo setting **Settings → Actions → General → Workflow permissions → "Allow GitHub Actions to create and approve pull requests"** must be enabled. This is a repo admin setting; tell the user rather than changing it.
-- **PR opened but not merged, and the run failed at "Open pull request":** **Settings → General → Pull Requests → "Allow auto-merge"** must be enabled, because the workflow uses `gh pr merge --auto --squash`. Tell the user, as above. A required check can block the PR too: PRs opened with the Actions token don't start `pull_request` workflows, so the check never reports.
+- **PR opened but not merged, and the run failed at "Open pull request":** **Settings → General → Pull Requests → "Allow auto-merge"** must be enabled, because the workflow uses `gh pr merge --auto --squash`. Tell the user, as above.
+- **PR still open, and the run failed at "Redeploy docs after merge":** something blocks the auto-merge, such as a required check. PRs opened with the Actions token don't start `pull_request` workflows, so such a check never reports.
 - **PR merged but the docs are old:** the run stops waiting after about 10 minutes. Run `gh workflow run docs.yml --ref main`.
 - **Workflow didn't run:** it triggers on the "Publish packages" workflow *completing*. Check that run finished and succeeded (`gh run list --workflow "Publish packages"`). If it failed, fix that first; use the manual `tag` input once a Release exists.
 - **Script can't find the marker:** someone edited `<!-- releases:start -->`. Restore it from git history on `main`.
