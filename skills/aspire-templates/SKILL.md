@@ -13,7 +13,7 @@ Source: `github.com/two4suited/Sheridan.Templates`. Every template provisions Az
 | --- | --- |
 | `aspire-azure-pulumi-starter` | Default. Blazor frontend + ASP.NET Core API on Azure Container Apps; optional Azure Managed Redis (`UseRedisCache`); optional test project (`TestFx`: MSTest, NUnit, xUnit.net). |
 | `aspire-pulumi-empty` | No sample app: an AppHost with a Pulumi stack and a Container Apps environment, for the user's own projects. |
-| `aspire-postgres-pulumi-starter` | The Azure starter with the API's data in Azure Database for PostgreSQL through EF Core (Entra sign-in, a container locally); same `UseRedisCache` and `TestFx` options. |
+| `aspire-postgres-pulumi-starter` | The Azure starter with the API's data in Azure Database for PostgreSQL through EF Core (the API signs in to the database with its managed identity, so there is no password; a container locally); same `UseRedisCache` and `TestFx` options. |
 | `aspire-aks-pulumi-starter` | Same app on AKS with a VNet, Application Gateway for Containers and Let's Encrypt TLS. Azure infra is declared only in publish/deploy mode. |
 | `aspire-entra-pulumi-starter` | Users must sign in with Microsoft Entra ID; the frontend calls the API with a JWT. See `aspire-entra-auth`. |
 | `aspire-typespec-pulumi-starter` | API defined first in TypeSpec, with generated server code and a generated C# client. See `aspire-typespec-api`. |
