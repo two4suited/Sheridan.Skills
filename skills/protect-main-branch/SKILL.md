@@ -1,6 +1,7 @@
 ---
 name: protect-main-branch
-description: Protect the default branch (main) of a new GitHub repository with a ruleset: require pull requests, block force pushes and deletion, require linear history, optionally require status checks, and enable squash-only merges with auto-delete of branches. Use when setting up a new repo, or when asked to protect main, lock down the default branch, or add branch protection.
+description: >-
+  Protect the default branch (main) of a new GitHub repository with a ruleset: require pull requests, block force pushes and deletion, require linear history, optionally require status checks, and enable squash-only merges with auto-delete of branches. Use when setting up a new repo, or when asked to protect main, lock down the default branch, or add branch protection.
 ---
 
 # Protect the main branch of a new repo

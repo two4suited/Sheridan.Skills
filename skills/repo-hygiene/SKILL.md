@@ -1,6 +1,7 @@
 ---
 name: repo-hygiene
-description: Add or audit the standard repository hygiene files in a repo: CODEOWNERS, issue and PR templates, .editorconfig, Directory.Build.props, Directory.Packages.props, global.json, dependabot.yml, SECURITY.md, and .gitattributes. Use when asked to tidy up, standardize, harden, or audit a repo, to add one of these files, or to bring an existing repo up to the new-repo baseline.
+description: >-
+  Add or audit the standard repository hygiene files in a repo: CODEOWNERS, issue and PR templates, .editorconfig, Directory.Build.props, Directory.Packages.props, global.json, dependabot.yml, SECURITY.md, and .gitattributes. Use when asked to tidy up, standardize, harden, or audit a repo, to add one of these files, or to bring an existing repo up to the new-repo baseline.
 ---
 
 # Repo hygiene

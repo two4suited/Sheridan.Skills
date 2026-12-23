@@ -1,6 +1,7 @@
 ---
 name: aspire-deploy-ci
-description: Build GitHub Actions CI/CD (the pipeline around the official `aspire-deployment` skill) for a .NET Aspire app: build and test on PRs, then deploy to Azure on release tags using Pulumi (aspire deploy) or azd, with OIDC federated credentials, environments with approvals, and no stored cloud secrets. Use when asked to set up, fix, or review CI/CD, deploy pipelines, or GitHub Actions for an Aspire app, or to connect aspire-pulumi to the release workflow.
+description: >-
+  Build GitHub Actions CI/CD (the pipeline around the official `aspire-deployment` skill) for a .NET Aspire app: build and test on PRs, then deploy to Azure on release tags using Pulumi (aspire deploy) or azd, with OIDC federated credentials, environments with approvals, and no stored cloud secrets. Use when asked to set up, fix, or review CI/CD, deploy pipelines, or GitHub Actions for an Aspire app, or to connect aspire-pulumi to the release workflow.
 ---
 
 # CI/CD for an Aspire app

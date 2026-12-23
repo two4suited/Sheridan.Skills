@@ -1,6 +1,7 @@
 ---
 name: aspire-entra-auth
-description: Work on an app created from the aspire-entra-pulumi-starter template: Microsoft Entra ID sign-in for the Blazor frontend and JWT-protected API, with app registrations provisioned by Pulumi (AddPulumiEntraId, WithScope, WithApiPermissions, redirect URIs, federated managed identity). Use when asked to add scopes or permissions, change redirect URIs, run sign-in locally, or debug Entra auth in a Sheridan Aspire app.
+description: >-
+  Work on an app created from the aspire-entra-pulumi-starter template: Microsoft Entra ID sign-in for the Blazor frontend and JWT-protected API, with app registrations provisioned by Pulumi (AddPulumiEntraId, WithScope, WithApiPermissions, redirect URIs, federated managed identity). Use when asked to add scopes or permissions, change redirect URIs, run sign-in locally, or debug Entra auth in a Sheridan Aspire app.
 ---
 
 # Entra ID auth in the Aspire starter
@@ -9,17 +10,21 @@ The `aspire-entra-pulumi-starter` template (Sheridan.Templates) is the Azure Con
 
 ## AppHost shape
 
-- `apiEntra = builder.AddPulumiEntraId("apiservice-entra").HideInRunMode().WithScope("access_as_user", "<description>")` exposes a delegated scope.
-- `webEntra = builder.AddPulumiEntraId("webfrontend-entra").HideInRunMode().WithApiPermissions(apiEntra, "access_as_user")` plus Microsoft Graph via `.WithApiPermissions(EntraIdApi.MicrosoftGraph, EntraIdApiPermission.Delegated("User.Read"))`, and `.PublishWithFederatedManagedIdentityCredential(...)` so the deployed frontend authenticates with a managed identity instead of a secret.
-- `WithReference(apiEntra)` / `WithReference(webEntra)` on the projects happens only when `!builder.ExecutionContext.IsRunMode`.
-- `webEntra.WithRedirectUris("https://localhost:7000/signin-oidc", "https://localhost:7000/signout-callback-oidc")`.
+- `apiEntra = builder.AddPulumiEntraId("apiservice-entra").WithApplicationIdUri().WithScope("access_as_user", "<description>")` exposes a delegated scope.
+- `webEntra = builder.AddPulumiEntraId("webfrontend-entra").WithApiPermissions(apiEntra, "access_as_user")` plus Microsoft Graph via `.WithApiPermissions(EntraIdApi.MicrosoftGraph, EntraIdApiPermission.Delegated("User.Read"))`, and `.PublishWithFederatedManagedIdentityCredential(...)` so the deployed frontend authenticates with a managed identity instead of a secret.
+- The projects take `WithReference(apiEntra)` / `WithReference(webEntra)` in both modes. Run mode provisions nothing and the registrations are hidden from the dashboard.
+- `webEntra.WithRedirectUris(webFrontend.GetEndpoint("https"), "/signin-oidc", "/signout-callback-oidc")` covers the deployed frontend, and a second `WithRedirectUris("https://localhost:7000/signin-oidc", "https://localhost:7000/signout-callback-oidc")` the local one.
+
+An app created by an older version of the template may differ; follow its `AppHost.cs` and package versions.
 
 ## Common tasks
 
-- **Add a scope:** `.WithScope(name, description)` on the API registration; grant it to callers with `WithApiPermissions(apiEntra, name)`; require it in the API's authorization policy.
-- **Add Graph/other permissions:** `WithApiPermissions(EntraIdApi.MicrosoftGraph, EntraIdApiPermission.Delegated("..."))`. Delegated vs application permissions differ; application permissions need admin consent, so tell the user.
-- **Deployed redirect URI:** add `https://<deployed-host>/signin-oidc` (and `signout-callback-oidc`) to `WithRedirectUris` once the frontend address is known, then redeploy.
-- **Run locally:** registrations don't exist in run mode, so each service's `appsettings.Development.json` holds placeholder `AzureAd` settings. Replace them with a real dev registration's tenant/client IDs to actually sign in. Put real values in user-secrets or env vars; never commit secrets or non-placeholder IDs the user hasn't approved.
-- **401/consent errors:** check the audience/scope string matches `access_as_user` (or your scope), the redirect URI matches exactly, and admin consent was granted where required.
+- **Add a scope:** `.WithScope(name, description)` on the API registration, `WithApiPermissions(apiEntra, name)` on each caller, and require it in the API's authorization policy. Locally, also request it in the AppHost's `IsRunMode` block, which sets only `DownstreamApis__apiservice-entra__Scopes__0`: add `...__Scopes__1` and so on, or sign-in works when deployed but the new scope is never requested in run mode.
+- **Request vs. grant:** `WithApiPermissions` only requests a permission. It is granted when each user consents at sign-in, when an administrator consents in the Entra admin center, or by `.WithAdminConsent()` on the caller, which grants everything that registration requests for the whole tenant. `apiEntra.WithPreAuthorizedApplication(webEntra, name)` instead skips the consent prompt for this API's scopes only.
+- **What `WithAdminConsent()` needs:** the deploying principal must have `Application.Read.All` and `DelegatedPermissionGrant.ReadWrite.All` (delegated permissions) or `AppRoleAssignment.ReadWrite.All` (application permissions). Removing the call does not revoke the grant. Tell the user before adding it.
+- **Add Graph/other permissions:** `WithApiPermissions(EntraIdApi.MicrosoftGraph, EntraIdApiPermission.Delegated("..."))`. Application permissions (`EntraIdApiPermission.Application("...")`) always need admin consent, and so do some delegated ones (for example `User.Read.All`).
+- **Redirect URIs:** add paths to the endpoint overload for the deployed frontend; its host is worked out in the same deploy, so don't hard-code it or deploy twice. The frontend must be a container app with an external HTTP endpoint in the same Pulumi stack. For App Service or a host outside the stack, pass the full URI to the string overload.
+- **Run locally:** the registrations only exist after a deploy, preferably to a development environment (`aspire deploy --environment dev`). Then create a client secret for the frontend registration and set, in the **AppHost** project's user secrets, `Entra:apiservice-entra:TenantId` and `:ClientId`, and `Entra:webfrontend-entra:TenantId`, `:ClientId` and `:ClientSecret`. The AppHost passes them to the services, so leave the placeholder `AzureAd` settings in `appsettings.Development.json`. The app's README lists the steps. Ask before creating a secret, and never commit it.
+- **401/consent errors:** check that the audience/scope string matches `access_as_user` (or your scope), the redirect URI matches exactly, and the permission was consented to (see "Request vs. grant").
 
 Deploying creates Entra and Azure resources; confirm with the user before `aspire deploy`.

@@ -1,6 +1,7 @@
 ---
 name: aspire-testing
-description: Write integration and end-to-end tests for a .NET Aspire app using Aspire.Hosting.Testing (DistributedApplicationTestingBuilder), xUnit/MSTest/NUnit, and Playwright against the AppHost: starting the app in a test, waiting for resources, calling services, overriding config, and running in CI. Use when asked to add, write, fix, or run tests for an Aspire AppHost, or to test the frontend/API end to end.
+description: >-
+  Write integration and end-to-end tests for a .NET Aspire app using Aspire.Hosting.Testing (DistributedApplicationTestingBuilder), xUnit/MSTest/NUnit, and Playwright against the AppHost: starting the app in a test, waiting for resources, calling services, overriding config, and running in CI. Use when asked to add, write, fix, or run tests for an Aspire AppHost, or to test the frontend/API end to end.
 ---
 
 # Testing an Aspire app

@@ -64,7 +64,7 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
           claude_args: |
-            --allowedTools "Bash(gh:*),Bash(git:*),Bash(jq:*),Read,Write,Edit,Glob,Grep,WebFetch"
+            --allowedTools "Bash(gh:*),Bash(git:*),Bash(python3 scripts/check-skills.py),Bash(jq:*),Read,Write,Edit,Glob,Grep,WebFetch"
           prompt: |
             Upstream repos tracked by this skills repo have new versions:
 
@@ -73,13 +73,13 @@ jobs:
             If no versions are listed above, this is a forced run: check every skill below against the current version of its repo.
 
             Source repos and the skills that depend on them:
-            - two4suited/Sheridan.Aspire.Pulumi   -> skills/aspire-pulumi, skills/release-notes (its release-notes workflow and script)
+            - two4suited/Sheridan.Aspire.Pulumi   -> skills/aspire-pulumi, skills/aspire-entra-auth (its Azure.EntraId package), skills/release-notes (its release-notes workflow and script)
             - two4suited/Sheridan.Typespec.Aspnet -> skills/typespec-aspnet, skills/aspire-typespec-api
             - two4suited/Sheridan.Templates       -> skills/aspire-templates, skills/add-aspire-template, skills/aspire-entra-auth, skills/aspire-typespec-api
 
             For each repo that changed:
             1. Read the release notes / commits between the old and new version (`gh release view`, `gh api repos/<repo>/compare/<old>...<new>`), plus its README, docs and CLAUDE.md/AGENTS.md as needed.
-            2. Update the matching skill's SKILL.md so it is accurate for the new version: new/renamed/removed APIs, packages, templates, commands, prerequisites (e.g. SDK versions), and breaking changes. Keep the existing style and keep the frontmatter `description` trigger-focused.
+            2. Update the matching skill's SKILL.md so it is accurate for the new version: new/renamed/removed APIs, packages, templates, commands, prerequisites (e.g. SDK versions), and breaking changes. Keep the existing style and keep the frontmatter `description` trigger-focused and written as a `>-` block, so that it stays valid YAML (`python3 scripts/check-skills.py` checks it).
             3. Only edit the skills listed above; do not create new skills. If a change has no home in them, mention it in the PR description instead.
             4. Do not invent details; only write what you verified in the upstream repo.
 
@@ -88,3 +88,10 @@ jobs:
             Open update PR: ${{ steps.pr.outputs.number || 'none' }}
             - If it is "none", create branch `chore/upstream-skill-update` from the current checkout, commit all changes (including .github/tracked-versions.json), push, and open a PR to main titled "Update skills for upstream releases" listing each version bump and what changed in the skills. If that branch is left over on the remote from an earlier PR, overwrite it.
             - If it is a number, its branch `chore/upstream-skill-update` is already checked out. Commit only what this run needs, push to that branch, and add the new version bumps to that PR's description. Do not open another PR.
+
+      # The PR is opened with github.token, which starts no pull_request workflows, so Check skills doesn't run on it.
+      - name: Check the skills
+        if: steps.check.outputs.changed == 'true' || inputs.force
+        run: |
+          pip install pyyaml
+          python3 scripts/check-skills.py

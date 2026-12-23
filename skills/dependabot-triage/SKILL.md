@@ -1,6 +1,7 @@
 ---
 name: dependabot-triage
-description: Triage dependency update pull requests (Dependabot, Renovate, or the upstream-version check workflow): list and group them, research breaking changes in release notes, run build and tests, then merge safe ones, fix or defer risky ones, and close superseded ones. Use when asked to handle, review, triage, merge, or clean up dependabot/renovate PRs or dependency updates.
+description: >-
+  Triage dependency update pull requests (Dependabot, Renovate, or the upstream-version check workflow): list and group them, research breaking changes in release notes, run build and tests, then merge safe ones, fix or defer risky ones, and close superseded ones. Use when asked to handle, review, triage, merge, or clean up dependabot/renovate PRs or dependency updates.
 ---
 
 # Triage dependency update PRs

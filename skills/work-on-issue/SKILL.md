@@ -1,6 +1,7 @@
 ---
 name: work-on-issue
-description: End-to-end workflow for resolving a GitHub issue: branch off main, implement with tests, update READMEs and docs, build and test, open a PR that closes the issue, run a read-only Opus review loop until clean, then squash-merge. Use when asked to work on, fix, implement, or resolve a GitHub issue (e.g. "work on issue 42", "fix #42", an issue URL).
+description: >-
+  End-to-end workflow for resolving a GitHub issue: branch off main, implement with tests, update READMEs and docs, build and test, open a PR that closes the issue, run a read-only Opus review loop until clean, then squash-merge. Use when asked to work on, fix, implement, or resolve a GitHub issue (e.g. "work on issue 42", "fix #42", an issue URL).
 ---
 
 # Work on a GitHub issue

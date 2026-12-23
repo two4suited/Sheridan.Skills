@@ -1,6 +1,7 @@
 ---
 name: pr-review-respond
-description: Work through review feedback on a pull request: fetch all review comments and threads, triage each as must-fix, optional, question or disagree, apply the fixes with tests, push, reply on each thread, and resolve addressed threads. Use when asked to address, respond to, handle or fix PR review comments, or when a PR has requested changes.
+description: >-
+  Work through review feedback on a pull request: fetch all review comments and threads, triage each as must-fix, optional, question or disagree, apply the fixes with tests, push, reply on each thread, and resolve addressed threads. Use when asked to address, respond to, handle or fix PR review comments, or when a PR has requested changes.
 ---
 
 # Respond to PR review feedback

@@ -1,6 +1,7 @@
 ---
 name: aspire-typespec-api
-description: Work on an app created from the aspire-typespec-pulumi-starter template: change the TypeSpec API (main.tsp), regenerate the C# server contracts and client, implement the generated service interfaces, and switch between minimal and controllers API style. Use when asked to add or change an API endpoint, model, or operation in a TypeSpec-first Aspire project, or to fix build errors after editing .tsp files.
+description: >-
+  Work on an app created from the aspire-typespec-pulumi-starter template: change the TypeSpec API (main.tsp), regenerate the C# server contracts and client, implement the generated service interfaces, and switch between minimal and controllers API style. Use when asked to add or change an API endpoint, model, or operation in a TypeSpec-first Aspire project, or to fix build errors after editing .tsp files.
 ---
 
 # TypeSpec-first API in the Aspire starter
