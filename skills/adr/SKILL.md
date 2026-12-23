@@ -10,11 +10,11 @@ Record decisions in [MADR](https://adr.github.io/madr/) format, one Markdown fil
 ## 1. Locate the ADR directory
 
 - Read `CLAUDE.md` / `AGENTS.md` first: they may name the folder.
-- Search for existing records, from the repository root: `git ls-files | grep -Ei "(decisions|adr)/[0-9]{4}-"`. They can be anywhere, such as inside a docs site (`docs/src/content/docs/reference/decisions/`).
-- If that finds nothing, look for an empty or differently named set in `docs/decisions/`, `docs/adr/`, `doc/adr/`, `adr/`.
+- Search for existing records, from the repository root: `git ls-files | grep -Ei "(decisions|adrs?)/(adr-)?[0-9]{3,4}-"`. They can be anywhere, such as inside a docs site (`docs/src/content/docs/reference/decisions/`).
+- If that finds nothing, look for an empty or differently named set in `docs/decisions/`, `docs/adr/`, `docs/adrs/`, `doc/adr/`, `adr/`.
 - Only when there is none anywhere, create `docs/decisions/` (MADR's default).
 - In an existing folder, match its naming, numbering, front matter and layout, and check for a `template.md` or `README.md` there. Local conventions win over this skill.
-- **Inside a docs site** (Starlight, Docusaurus and the like), keep the front matter the site requires alongside the MADR fields. Starlight fails the build without `title`, and shows it as the page heading, so leave out the `# ` heading. Link between records the way other pages of the site do, and build the site to check.
+- **Inside a docs site** (Starlight, Docusaurus and the like), keep the front matter the site requires alongside the MADR fields. Starlight fails the build without `title`, and shows it as the page heading, so leave out the `# ` heading. Link between records the way other pages of the site do, not by relative `.md` path. Build the site, then check the links: a passing build doesn't prove they work.
 
 ## 2. File naming
 
@@ -86,7 +86,7 @@ Omit optional sections (`consulted`, `informed`, `Confirmation`, `More Informati
 1. Gather facts from the code, existing ADRs and the user's request; don't invent drivers or options. Ask only for what you can't determine (the decision itself, constraints, who decides).
 2. Record at least two real options, including the status quo or "do nothing" where relevant. Honest `Bad, because` entries matter more than a long list.
 3. Set `status: "proposed"` and today's date. Use `accepted` only once the user confirms the decision.
-4. Link related ADRs by relative path (`[ADR-0003](0003-use-aspire.md)`).
+4. Link related ADRs by relative path (`[ADR-0003](0003-use-aspire.md)`), or in the site's link form inside a docs site (step 1).
 5. Add it to the index if the directory keeps one (`README.md`).
 
 ## 5. Status lifecycle
@@ -94,7 +94,7 @@ Omit optional sections (`consulted`, `informed`, `Confirmation`, `More Informati
 `proposed` → `accepted` → optionally `deprecated` or `superseded by ADR-NNNN`. Also `rejected`.
 
 - **Accepted ADRs are immutable** apart from status and links, and typo fixes. To change a decision, write a new ADR.
-- **Superseding:** create the new ADR, set its context to reference the old one, then edit the old one's front matter to `status: "superseded by [ADR-0012](0012-new-title.md)"`.
+- **Superseding:** create the new ADR, set its context to reference the old one, then change the old one's status, where that repository keeps it, to `superseded by [ADR-0012](0012-new-title.md)` (front matter: `status: "..."`), with the link in the same form as step 4.4.
 - Update `date` only when the status changes or the decision is revised.
 
 ## 6. Other requests
