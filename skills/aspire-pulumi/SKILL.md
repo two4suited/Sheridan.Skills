@@ -180,13 +180,12 @@ Each stack runs `pulumi-publish` → `pulumi-provision` → `pulumi-deploy`. Pro
 ## Deploy-time checks and behaviour
 
 - **Unresolved settings fail the deploy (since v3.8.0).** In `aspire publish` and the first pass, stack outputs don't exist, so variables that read one are left out. When `pulumi-deploy` regenerates the program, a variable that still has no value fails the step before anything is deployed, naming the variable and the resource (a misspelled output, a missing `PULUMI_CONFIG_PASSPHRASE`, a slow backend). Only an output that depends on an app not deployed yet, or an endpoint in another environment, is a warning.
-- **Prebuilt images (since v3.7.0)** (`AddContainer("cache", "docker.io/library/redis", "7.4")`) run that image as is on Container Apps and AKS, with `WithEntrypoint`/`WithArgs` as command and arguments. App Service ignores them, with a warning. Remove workarounds added with `ConfigureInfrastructure`.
-- **Probes, replicas and ports (since v3.8.0):** `WithHttpProbe` is applied on Container Apps, AKS and App Service (as the health check path), and Container Apps uses `WithReplicas`. `HTTP_PORTS` lists all HTTP endpoint ports; App Service gets no `HTTPS_PORTS`.
+- **Prebuilt images (since v3.7.0)** (`AddContainer("cache", "docker.io/library/redis", "7.4")`) run that image as is on Container Apps and AKS, with `WithEntrypoint`/`WithArgs` as command and arguments. App Service runs the image too, but ignores the entrypoint and arguments, with a warning. Remove workarounds added with `ConfigureInfrastructure`.
+- **Probes, replicas and ports (since v3.8.0):** `WithHttpProbe` is applied on Container Apps, AKS and App Service (as the health check path), and Container Apps uses `WithReplicas`. On Container Apps and AKS, `HTTP_PORTS` lists all HTTP endpoint ports; Container Apps and App Service don't set `HTTPS_PORTS`.
 - **AKS (since v3.7.0):** workloads get the addresses of the workloads they reference (`http://<name>-service:<port>`); don't set `services__...` by hand. `WithHelmValue` is parsed like `helm --set` since v3.9.0 (double backslashes; `\{` and `\,` for a literal value that starts with `{` or holds commas). `WithTls(issuer)` creates a temporary self-signed certificate secret before deploy, which needs `az` and `kubectl` on the deploying machine. `WithSystemNodePool(minCount: 0)` throws. Workloads are pinned to the first pool added with `AddNodePool`.
 - **Functions:** `WithReference` to Storage, Service Bus, Event Hubs and Cosmos DB sets trigger settings (`{name}__...`) instead of `ConnectionStrings__{name}`.
 - **Key Vault `AddSecret`** writes the parameter's value to the vault (v3.9.0); publishing declares an `aspireSecret…` config key for it, so set it with `pulumi config set --secret` before running `pulumi up` by hand.
 - **Cancelling** a step (Ctrl+C) interrupts `pulumi` and releases the stack lock; a killed update can leave the stack locked, so run `pulumi cancel`.
-- Tests of the library itself need the Pulumi CLI installed; without it, tests that use it pass without checking anything.
 
 ## Upgrading
 

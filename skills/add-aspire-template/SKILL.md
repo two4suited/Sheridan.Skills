@@ -29,7 +29,7 @@ Each template is a complete copy of an app, because `aspire new` fetches only th
 
 - Easiest start: copy the closest existing template (`aspire-azure-pulumi-starter` is the base) and give the copy a new `name`/`shortName`, `identity`, `groupIdentity` and fresh GUIDs. `aspire-entra-pulumi-starter` differs most: it has no `TestFx` and no test project.
 - Target `net11.0` (the `Framework` choice replaces `net11.0`); Aspire packages use the `AspirePackagesVersion` parameter (default `17.0.2`), replaced in `Version="..."` attributes only. When Aspire is updated, change it in every `template.json` too (a test fails until they match). All templates reference one version of the `Sheridan.Aspire.Pulumi*` packages (a test checks it).
-- Each template has a `.gitignore` and a `global.json`.
+- Each template has a `.gitignore`; those with the `TestFx` option also have a `global.json`.
 - AppHost uses `AddPulumiStack(...)`, `AddPulumiX` resources and `AddDotnetProject` (not `AddProject<Projects.X>`, obsolete). Optional features use `#if <Symbol>` preprocessor guards tied to template parameters.
 - Gate Azure-only infrastructure behind `!builder.ExecutionContext.IsRunMode` so local runs need no Azure credentials or Pulumi CLI.
 - Exclude generated/build output in `sources.exclude` (`bin`, `obj`, `node_modules`, generated `.cs`), and conditionally exclude the Tests project when `TestFx == None` (and `global.json` unless the test framework is MSTest or xUnit.net `v3mtp`).
