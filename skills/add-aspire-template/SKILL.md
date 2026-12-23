@@ -16,19 +16,33 @@ Work in a clone of `two4suited/Sheridan.Templates` and follow its `CLAUDE.md` if
 - `aspire.config.json` with the `sheridan` integration source (`Sheridan.Aspire.Pulumi.*` from nuget.org).
 - A `README.md` covering create/run, deployment model, and pre-production caveats.
 
+## Shared files
+
+Each template is a complete copy of an app, because `aspire new` fetches only that template's folder. Files that templates have in common (`ServiceDefaults`, most of `Web`, `.template.config` helpers and so on) have a master copy in `shared/`, at the same path as in a template.
+
+- Change the file in `shared/`, then run `scripts/sync-shared.sh`, which copies it into every template that has a file at that path.
+- A template that needs its own version is listed in `shared/own-files.txt` as `<template>/<path>`.
+- A new template gets a shared file by copying it from `shared/`. A test fails when a copy differs.
+- After a Dependabot update of a shared file, run `scripts/sync-shared.sh <template>` with a template it changed.
+
 ## Conventions
 
-- Easiest start: copy the closest existing template (`aspire-azure-pulumi-starter` is the base) and edit; give the copy a new `name`/`shortName`, `identity`, `groupIdentity` and fresh GUIDs.
-- Target `net11.0` (the `Framework` choice replaces `net10.0`); Aspire packages use the `AspirePackagesVersion` parameter, replaced in `Version="..."` attributes only.
+- Easiest start: copy the closest existing template (`aspire-azure-pulumi-starter` is the base) and edit (`aspire-entra-pulumi-starter` differs most: it has no `TestFx` and no test project); give the copy a new `name`/`shortName`, `identity`, `groupIdentity` and fresh GUIDs.
+- Target `net11.0` (the `Framework` choice replaces `net11.0`); Aspire packages use the `AspirePackagesVersion` parameter, replaced in `Version="..."` attributes only. When Aspire is updated, change it in every `template.json` too (a test fails until they match). All templates reference one `Sheridan.Aspire.Pulumi` version.
 - AppHost uses `AddPulumiStack(...)`, `AddPulumiX` resources and `AddDotnetProject` (not `AddProject<Projects.X>`, obsolete). Optional features use `#if <Symbol>` preprocessor guards tied to template parameters.
 - Gate Azure-only infrastructure behind `!builder.ExecutionContext.IsRunMode` so local runs need no Azure credentials or Pulumi CLI.
-- Exclude generated/build output in `sources.exclude` (`bin`, `obj`, `node_modules`, generated `.cs`), and conditionally exclude the Tests project when `TestFx == None`.
+- Exclude generated/build output in `sources.exclude` (`bin`, `obj`, `node_modules`, generated `.cs`), and conditionally exclude the Tests project when `TestFx == None` (and `global.json` unless the test framework is MSTest or xUnit.net `v3mtp`).
 - Keep generated-code or lockfiles consistent (e.g. `package-lock.json` is `copyOnly`).
 - Add the template to the repo root README list.
 
 ## Test
 
-`tests/Aspire.Templates.Tests` verifies every template under `templates/`: `aspire new --template-path`, the `.slnx` lists all projects, `aspire run` brings all resources to running/healthy with no logged errors. A new template is covered automatically.
+`tests/Aspire.Templates.Tests` has:
+
+- **Run tests**, automatic for every folder under `templates/`: create the app, check that the `.slnx` lists all projects, `aspire run` until every resource is healthy with no logged errors, and open its pages. The tests of the Redis option name their templates.
+- **Publish tests** and **`dotnet test` tests**, written by hand in `TemplatePublishTests.cs`: a new template or option has none until you add them.
+
+The suite takes about ten minutes and has to stay usable before every merge. A new template adds its run test and one publish test with its defaults; test an option only where it changes something no other template covers.
 
 ```bash
 dotnet test --project tests/Aspire.Templates.Tests
