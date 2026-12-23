@@ -1,6 +1,6 @@
 ---
 name: adr
-description: Create, list, supersede and maintain Architecture Decision Records using the MADR (Markdown Architectural Decision Records) format in docs/decisions. Use when asked to write, record, document, add, update, deprecate or supersede an ADR or architecture decision, or when a significant technical choice (framework, database, auth, hosting, API style) is being made and should be captured.
+description: Create, list, supersede and maintain Architecture Decision Records using the MADR (Markdown Architectural Decision Records) format, in the repository's existing ADR folder or docs/decisions. Use when asked to write, record, document, add, update, deprecate or supersede an ADR or architecture decision, or when a significant technical choice (framework, database, auth, hosting, API style) is being made and should be captured.
 ---
 
 # Architecture Decision Records (MADR)
@@ -9,9 +9,12 @@ Record decisions in [MADR](https://adr.github.io/madr/) format, one Markdown fil
 
 ## 1. Locate the ADR directory
 
-- Use the existing one if present: `docs/decisions/`, then `docs/adr/`, `doc/adr/`, `adr/`. Match its naming and numbering.
-- If none exists, create `docs/decisions/` (MADR's default).
-- Check for a `template.md` or `README.md` there and follow local conventions over this skill.
+- Read `CLAUDE.md` / `AGENTS.md` first: they may name the folder.
+- Search for existing records, from the repository root: `git ls-files | grep -Ei "(decisions|adrs?)/(adr-)?[0-9]{3,4}-"`. They can be anywhere, such as inside a docs site (`docs/src/content/docs/reference/decisions/`).
+- If that finds nothing, look for an empty or differently named set in `docs/decisions/`, `docs/adr/`, `docs/adrs/`, `doc/adr/`, `adr/`.
+- Only when there is none anywhere, create `docs/decisions/` (MADR's default).
+- In an existing folder, match its naming, numbering, front matter and layout, and check for a `template.md` or `README.md` there. Local conventions win over this skill.
+- **Inside a docs site** (Starlight, Docusaurus and the like), keep the front matter the site requires alongside the MADR fields. Starlight fails the build without `title`, and shows it as the page heading, so leave out the `# ` heading. Link between records the way other pages of the site do, not by relative `.md` path. Build the site, then check the links: a passing build doesn't prove they work.
 
 ## 2. File naming
 
@@ -83,7 +86,7 @@ Omit optional sections (`consulted`, `informed`, `Confirmation`, `More Informati
 1. Gather facts from the code, existing ADRs and the user's request; don't invent drivers or options. Ask only for what you can't determine (the decision itself, constraints, who decides).
 2. Record at least two real options, including the status quo or "do nothing" where relevant. Honest `Bad, because` entries matter more than a long list.
 3. Set `status: "proposed"` and today's date. Use `accepted` only once the user confirms the decision.
-4. Link related ADRs by relative path (`[ADR-0003](0003-use-aspire.md)`).
+4. Link related ADRs by relative path (`[ADR-0003](0003-use-aspire.md)`), or in the site's link form inside a docs site (step 1).
 5. Add it to the index if the directory keeps one (`README.md`).
 
 ## 5. Status lifecycle
@@ -91,12 +94,12 @@ Omit optional sections (`consulted`, `informed`, `Confirmation`, `More Informati
 `proposed` → `accepted` → optionally `deprecated` or `superseded by ADR-NNNN`. Also `rejected`.
 
 - **Accepted ADRs are immutable** apart from status and links, and typo fixes. To change a decision, write a new ADR.
-- **Superseding:** create the new ADR, set its context to reference the old one, then edit the old one's front matter to `status: "superseded by [ADR-0012](0012-new-title.md)"`.
+- **Superseding:** create the new ADR, set its context to reference the old one, then change the old one's status, where that repository keeps it, to `superseded by [ADR-0012](0012-new-title.md)` (front matter: `status: "..."`), with the link in the same form as step 4.4.
 - Update `date` only when the status changes or the decision is revised.
 
 ## 6. Other requests
 
-- **List/summarise:** read front matter across the directory and give a table of number, title, status, date.
+- **List/summarise:** read the front matter (or the status line, where a repository keeps status in the body) across the directory and give a table of number, title, status, date.
 - **Backfill:** when asked to document an existing decision, derive it from code and git history (`git log`), state that it was recorded retroactively in `More Information`, and flag anything uncertain for the user.
 - **Review:** check each ADR has a clear problem, 2+ options, a justified outcome and stated consequences.
 
