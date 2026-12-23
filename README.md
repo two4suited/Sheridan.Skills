@@ -44,7 +44,7 @@ Sheridan.Templates keeps a copy at `.claude/skills/review-and-merge/SKILL.md`. C
 
 ## Architecture decisions
 
-- `adr`: write and maintain Architecture Decision Records in [MADR](https://adr.github.io/madr/) format (`docs/decisions/`).
+- `adr`: write and maintain Architecture Decision Records in [MADR](https://adr.github.io/madr/) format, in the repository's existing ADR folder or `docs/decisions/`.
 
 ## Testing
 

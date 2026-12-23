@@ -23,7 +23,7 @@ The `aspire-typespec-pulumi-starter` template (Sheridan.Templates) keeps the API
 1. Edit `<App>.Spec/main.tsp`.
 2. Build (`dotnet build` on the solution or a project, or `aspire run`). Generation reruns when `.tsp` files change.
 3. Fix what no longer compiles. A new operation adds a method to its service interface: implement it in `ApiService/Services`. A **new interface** also needs registering in `ApiService/Program.cs`.
-4. Update `Web` call sites to the regenerated client (its types live in `ClientNamespaceRoot.Client`, set in `Spec/client.tsp`).
+4. Update `Web` call sites to the regenerated client (its types live in `<AppName>.Client`, where `<AppName>` is the app name in PascalCase, so `my-app` gives `MyApp.Client`; set in `Spec/client.tsp`).
 
 ## Rules
 

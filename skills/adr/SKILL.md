@@ -1,6 +1,6 @@
 ---
 name: adr
-description: Create, list, supersede and maintain Architecture Decision Records using the MADR (Markdown Architectural Decision Records) format in docs/decisions. Use when asked to write, record, document, add, update, deprecate or supersede an ADR or architecture decision, or when a significant technical choice (framework, database, auth, hosting, API style) is being made and should be captured.
+description: Create, list, supersede and maintain Architecture Decision Records using the MADR (Markdown Architectural Decision Records) format, in the repository's existing ADR folder or docs/decisions. Use when asked to write, record, document, add, update, deprecate or supersede an ADR or architecture decision, or when a significant technical choice (framework, database, auth, hosting, API style) is being made and should be captured.
 ---
 
 # Architecture Decision Records (MADR)
@@ -9,9 +9,12 @@ Record decisions in [MADR](https://adr.github.io/madr/) format, one Markdown fil
 
 ## 1. Locate the ADR directory
 
-- Use the existing one if present: `docs/decisions/`, then `docs/adr/`, `doc/adr/`, `adr/`. Match its naming and numbering.
-- If none exists, create `docs/decisions/` (MADR's default).
-- Check for a `template.md` or `README.md` there and follow local conventions over this skill.
+- Read `CLAUDE.md` / `AGENTS.md` first: they may name the folder.
+- Search for existing records, from the repository root: `git ls-files | grep -Ei "(decisions|adr)/[0-9]{4}-"`. They can be anywhere, such as inside a docs site (`docs/src/content/docs/reference/decisions/`).
+- If that finds nothing, look for an empty or differently named set in `docs/decisions/`, `docs/adr/`, `doc/adr/`, `adr/`.
+- Only when there is none anywhere, create `docs/decisions/` (MADR's default).
+- In an existing folder, match its naming, numbering, front matter and layout, and check for a `template.md` or `README.md` there. Local conventions win over this skill.
+- **Inside a docs site** (Starlight, Docusaurus and the like), keep the front matter the site requires alongside the MADR fields. Starlight fails the build without `title`, and shows it as the page heading, so leave out the `# ` heading. Link between records the way other pages of the site do, and build the site to check.
 
 ## 2. File naming
 
@@ -96,7 +99,7 @@ Omit optional sections (`consulted`, `informed`, `Confirmation`, `More Informati
 
 ## 6. Other requests
 
-- **List/summarise:** read front matter across the directory and give a table of number, title, status, date.
+- **List/summarise:** read the front matter (or the status line, where a repository keeps status in the body) across the directory and give a table of number, title, status, date.
 - **Backfill:** when asked to document an existing decision, derive it from code and git history (`git log`), state that it was recorded retroactively in `More Information`, and flag anything uncertain for the user.
 - **Review:** check each ADR has a clear problem, 2+ options, a justified outcome and stated consequences.
 

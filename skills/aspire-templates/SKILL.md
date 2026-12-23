@@ -38,8 +38,8 @@ To have `aspire new`, `aspire add` and `aspire agent init` offer the Sheridan te
 
 ## After scaffolding
 
-- Replace the placeholder stack name: the AppHost calls `AddPulumiStack("<name>")`. Set the right organization/stack per the `aspire-pulumi` skill.
-- Rename the sample "weather" API/pages to the real domain.
+- The stack name is already set from the app name: `my-app` or `My.App` gives `AddPulumiStack("my-app")`. Keep it. To deploy under a Pulumi organization, add `.WithOrganization("<org>")` (see the `aspire-pulumi` skill).
+- Replace the sample with the real domain: the "weather" API and page in the Azure, AKS and Entra starters; the todos in the TypeSpec starter (`Spec/main.tsp`, `ApiService/Services/TodosService.cs`, `Web/Components/Pages/TodoList.razor`).
 - `aspire publish` generates the Pulumi program, `aspire deploy` runs `pulumi up`, `aspire destroy` tears it down. Deploying creates billable Azure resources, so confirm with the user first.
 - AKS only: set `Parameters__acme_email` to a real address, set `Azure:AKS:VmSize` / `Parameters:acme-server` in the AppHost `appsettings.json`, and register the AGC preview features (`ManagedGatewayAPIPreview`, `ApplicationLoadBalancerPreview`).
 - New repo? Use `new-repo` next to create and protect it.
