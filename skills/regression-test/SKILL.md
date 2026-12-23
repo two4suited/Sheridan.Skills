@@ -51,6 +51,8 @@ One issue per root cause, not per test line:
 
 ## 5. Check for duplicates
 
+Test output can hold connection strings, keys, tokens and dashboard login links, and issues can be public. Before anything goes into an issue or a comment, replace secrets, tokens (also inside URLs), connection strings, subscription and tenant IDs, local paths, email addresses and other personal data with placeholders such as `<redacted>`. If a real secret was printed, tell the user so they can rotate it, without repeating it.
+
 For each problem:
 
 ```bash
@@ -60,8 +62,6 @@ gh issue list --state open --search "<test name or error text>" --limit 10
 If an open issue already covers it, add a comment with the new run details (commit, date) instead of filing a duplicate. If a closed one matches, file a new issue and link it as a possible regression.
 
 ## 6. File the issues
-
-Test output can hold connection strings, keys, tokens and dashboard login links, and issues can be public. Before anything goes into an issue or a comment, replace secrets, tokens (also inside URLs), connection strings, subscription and tenant IDs, local paths, email addresses and other personal data with placeholders such as `<redacted>`. If a real secret was printed, tell the user so they can rotate it, without repeating it.
 
 Follow `create-issue` conventions: check `.github/ISSUE_TEMPLATE/`, use only labels from `gh label list`, and write the body to a temp file.
 

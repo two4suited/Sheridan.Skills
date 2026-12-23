@@ -16,12 +16,12 @@ The samples here are xUnit v3. First check what exists: the `aspire-azure-pulumi
 dotnet new install xunit.v3.templates   # `dotnet new xunit` gives xUnit v2
 dotnet new xunit3 -n MyApp.Tests -f net11.0 --test-runner vstest   # or the framework the repo already uses
 dotnet add MyApp.Tests package Aspire.Hosting.Testing
-dotnet add MyApp.Tests reference ../MyApp.AppHost/MyApp.AppHost.csproj
+dotnet add MyApp.Tests reference MyApp.AppHost/MyApp.AppHost.csproj
 ```
 
 The AppHost project reference gives you the generated `Projects.MyApp_AppHost` type. If the AppHost doesn't expose it (newer Aspire versions that use `AddDotnetProject` and file-based apps), follow how the template's test project references the AppHost instead of guessing. The test project targets the same framework as the AppHost (`net11.0`; the template's default is older).
 
-If the repo's `global.json` sets `"test": {"runner": "Microsoft.Testing.Platform"}`, create the project with `--test-runner mtp-v2` instead (see "Running").
+If the repo's `global.json` sets `"test": {"runner": "Microsoft.Testing.Platform"}`, create the project with `--test-runner mtp-v2` instead and delete the `global.json` the template writes inside the test project, which would hide the repo's file when run from that folder (see "Running").
 
 ## Core pattern (xUnit)
 

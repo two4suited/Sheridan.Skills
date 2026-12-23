@@ -24,6 +24,7 @@ Packages are on nuget.org, so no extra feed is needed. The package id equals the
 ```bash
 dotnet add package Sheridan.Aspire.Pulumi.Azure.AppContainers
 dotnet add package Sheridan.Aspire.Pulumi.Azure.CosmosDB
+dotnet add package Aspire.Hosting.Dotnet   # AddDotnetProject
 ```
 
 ```csharp
@@ -47,7 +48,7 @@ builder.Build().Run();
 
 Rules of thumb:
 
-- **Usings:** `AddPulumiX` methods are mostly in `Aspire.Hosting`, which the AppHost already imports. `AddPulumiStack`, `WithPulumiStack`, `WithAzureName`, the Entra resources and each `ConfigureInfrastructure` are in package namespaces (`Sheridan.Aspire.Pulumi...`), so add the `using` when the build says a method doesn't exist.
+- **Usings:** `AddPulumiX` is in `Aspire.Hosting`, which the AppHost already imports, only for the AppContainers, AppService, ContainerRegistry, CosmosDB, KeyVault, Kubernetes, PostgreSQL, Redis and Sql packages. For every other package (Storage, ServiceBus, Network, EntraId and so on) add `using <package id>;`. `AddPulumiStack` needs `using Sheridan.Aspire.Pulumi;`, and `WithPulumiStack` on an Azure resource and `AddPulumiAzureUserAssignedIdentity` need `using Sheridan.Aspire.Pulumi.Azure.Base;`. `ConfigureInfrastructure` needs the resource package's namespace.
 - **Don't pin the stack name in a single-stack app.** With `AddPulumiStack("my-app")` the stack is the lower-cased environment. A second argument, as in `AddPulumiStack("my-app", "dev")`, pins it, and then `aspire deploy -e prod` still deploys to `dev`.
 - **Drop-in swap:** `AddPulumiX` replaces `AddAzureX`, with the same `WithX` calls as the official `Aspire.Hosting.Azure.*` integration. When migrating, change the package and the `Add…` call; keep the rest.
 - `AddProject<Projects.X>` is obsolete in Aspire 17; use `AddDotnetProject` from `Aspire.Hosting.Dotnet`.
