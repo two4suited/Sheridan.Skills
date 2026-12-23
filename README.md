@@ -17,7 +17,7 @@ Claude Code doesn't update plugins from this marketplace by itself unless you [t
 
 ## Changing a skill
 
-Write a skill's frontmatter `description` as a `>-` block: a one-line value with `: ` in it is not valid YAML. `python3 scripts/check-skills.py` (needs PyYAML) checks every skill. It runs on pull requests and on `main`, and at the end of the upstream version workflow, whose pull requests don't start other workflows.
+Write a skill's frontmatter `description` as a `>-` block: a one-line value with `: ` in it is not valid YAML. `python3 scripts/check-skills.py` (needs PyYAML) checks every skill. It runs on pull requests from others; the owner runs `scripts/check.sh` before merging instead. The upstream version workflow also runs it at its end.
 
 ## Official Aspire skills
 
