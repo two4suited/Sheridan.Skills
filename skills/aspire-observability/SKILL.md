@@ -1,6 +1,7 @@
 ---
 name: aspire-observability
-description: Instrument a .NET Aspire app: ServiceDefaults, OpenTelemetry setup, custom ActivitySource and Meter, health endpoints, structured logging conventions, and exporting to Azure Monitor/Application Insights or another OTLP backend in deployment. Use when asked to add logging, tracing, metrics, health checks or telemetry, or to send telemetry to Azure. For inspecting running resources, logs, traces and the dashboard, use the official `aspire-monitoring` skill.
+description: >-
+  Instrument a .NET Aspire app: ServiceDefaults, OpenTelemetry setup, custom ActivitySource and Meter, health endpoints, structured logging conventions, and exporting to Azure Monitor/Application Insights or another OTLP backend in deployment. Use when asked to add logging, tracing, metrics, health checks or telemetry, or to send telemetry to Azure. For inspecting running resources, logs, traces and the dashboard, use the official `aspire-monitoring` skill.
 ---
 
 # Observability in Aspire

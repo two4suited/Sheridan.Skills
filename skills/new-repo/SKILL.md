@@ -1,6 +1,7 @@
 ---
 name: new-repo
-description: Create and bootstrap a new GitHub repository under two4suited: README, .gitignore, LICENSE, CLAUDE.md, CI workflow, issue/PR templates, a tag-triggered release workflow stub, then branch protection on main. Use when asked to create, start, scaffold, or set up a new repo or project.
+description: >-
+  Create and bootstrap a new GitHub repository under two4suited: README, .gitignore, LICENSE, CLAUDE.md, CI workflow, issue/PR templates, a tag-triggered release workflow stub, then branch protection on main. Use when asked to create, start, scaffold, or set up a new repo or project.
 ---
 
 # Create a new repo

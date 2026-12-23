@@ -15,6 +15,10 @@ Then restart Claude Code to load them.
 
 Claude Code doesn't update plugins from this marketplace by itself unless you [turn on auto-update](https://code.claude.com/docs/en/plugins/host-marketplace#turn-on-auto-update) for it.
 
+## Changing a skill
+
+Write a skill's frontmatter `description` as a `>-` block: a one-line value with `: ` in it is not valid YAML. `python3 scripts/check-skills.py` (needs PyYAML) checks every skill, and runs on each pull request.
+
 ## Official Aspire skills
 
 General Aspire skills (project creation, orchestration, deployment, monitoring) are maintained by Microsoft in [microsoft/aspire-skills](https://github.com/microsoft/aspire-skills) and are **not** duplicated here. Install them alongside this plugin:
