@@ -1,14 +1,30 @@
 # Sheridan.Skills
 
-Skills for GitHub workflow and Sheridan-specific Aspire/.NET development, as a Claude Code plugin marketplace.
+Skills for Sheridan-specific Aspire/.NET development and for GitHub workflow, as a plugin marketplace with two plugins:
+
+| Plugin | Skills | For |
+| --- | --- | --- |
+| `sheridan-aspire` | `aspire-deploy-ci`, `aspire-entra-auth`, `aspire-observability`, `aspire-pulumi`, `aspire-templates`, `aspire-testing`, `aspire-typespec-api`, `typespec-aspnet` (in [`plugins/sheridan-aspire/skills`](plugins/sheridan-aspire/skills)) | Apps built with the Sheridan templates and packages. This is what [Sheridan.Aspire.Platform](https://github.com/two4suited/Sheridan.Aspire.Platform) registers. |
+| `sheridan-workflow` | `add-aspire-template`, `adr`, `create-issue`, `dependabot-triage`, `new-repo`, `pr-review-respond`, `protect-main-branch`, `regression-test`, `release`, `release-notes`, `repo-hygiene`, `review-and-merge`, `triage-issues`, `work-on-issue` (in [`skills`](skills)) | The owner's repositories. Its standing rule is that pull requests are reviewed by Claude and merged without waiting for a person, so don't install it where that isn't wanted. |
+
+## Install
+
+```bash
+claude plugin marketplace add two4suited/Sheridan.Skills
+claude plugin install sheridan-aspire@sheridan
+claude plugin install sheridan-workflow@sheridan
+```
+
+The two were one plugin, `sheridan-skills`. An existing install of it becomes `sheridan-aspire` when the marketplace updates; install `sheridan-workflow` too to keep the other skills.
 
 ## Updates
 
-The plugin has no `version` on purpose, in both `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`. Claude Code then uses the commit as the version, so every merge to `main` is an update. With a fixed version, installed copies stay on the old skills until someone raises it. To get the latest skills, run this in a shell:
+The plugins have no `version` on purpose in `.claude-plugin/marketplace.json`. Claude Code then uses the commit as the version, so every merge to `main` is an update. With a fixed version, installed copies stay on the old skills until someone raises it. To get the latest skills, run this in a shell:
 
 ```bash
 claude plugin marketplace update sheridan
-claude plugin update sheridan-skills@sheridan
+claude plugin update sheridan-aspire@sheridan
+claude plugin update sheridan-workflow@sheridan
 ```
 
 Then restart Claude Code to load them.
@@ -21,7 +37,7 @@ Write a skill's frontmatter `description` as a `>-` block: a one-line value with
 
 ## Official Aspire skills
 
-General Aspire skills (project creation, orchestration, deployment, monitoring) are maintained by Microsoft in [microsoft/aspire-skills](https://github.com/microsoft/aspire-skills) and are **not** duplicated here. Install them alongside this plugin:
+General Aspire skills (project creation, orchestration, deployment, monitoring) are maintained by Microsoft in [microsoft/aspire-skills](https://github.com/microsoft/aspire-skills) and are **not** duplicated here. Install them alongside `sheridan-aspire`:
 
 ```
 /plugin marketplace add microsoft/aspire-skills

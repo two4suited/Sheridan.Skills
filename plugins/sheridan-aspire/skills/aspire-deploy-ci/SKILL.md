@@ -8,6 +8,8 @@ description: >-
 
 For what `aspire publish`/`deploy`/`destroy` do and the supported targets, use the official `aspire-deployment` skill from `microsoft/aspire-skills` (see the repo README for install). This skill covers only the **GitHub Actions pipeline** around it, and the Sheridan Pulumi flow.
 
+`release`, `release-notes`, `new-repo`, `protect-main-branch` and `work-on-issue`, named below, are in the `sheridan-workflow` plugin of the same marketplace; without it, do those steps directly.
+
 Ties together `aspire-pulumi` (what gets deployed), `release` (tag pushes trigger deploys) and `aspire-testing` (what gates them). Apps use calendar-versioned tags (`vYYYY.MM.DD`), so deploy on those tags. Check `.github/workflows/` first and extend what's there; `new-repo` leaves a failing-safe release stub to replace.
 
 Deploying creates or changes billable Azure resources. Get the user's go-ahead before the first real deploy and before wiring production, and never put cloud credentials in the repo or workflow files.

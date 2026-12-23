@@ -136,4 +136,4 @@ Microsoft.Testing.Platform refuses `--logger`. Its `--report-trx` needs the `Mic
 - `StartAsync` returning doesn't mean resources are ready; always wait.
 - Leaked containers after a crashed run: `docker ps` and remove them; Aspire labels its containers.
 - Don't point tests at deployed/shared environments or Pulumi stacks; tests should only touch resources they started.
-- When adding tests with `work-on-issue`, put them in the existing test project and update its README/docs.
+- When adding tests with `work-on-issue` (in the `sheridan-workflow` plugin), put them in the existing test project and update its README/docs.
