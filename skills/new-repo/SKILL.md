@@ -29,7 +29,7 @@ gh repo create two4suited/<name> --private --description "<desc>" --clone
 cd <name>
 ```
 
-(Use `--public` only when requested.) Work in the clone; use the default branch `main`.
+(Use `--public` only when requested.) Work in the clone. The default branch is `main` (see step 4).
 
 ## 3. Scaffold files
 
@@ -54,8 +54,11 @@ For .NET repos (and anything needing CODEOWNERS, `.editorconfig`, `Directory.Bui
 
 ```bash
 git add -A && git commit -m "Initial scaffold"
+git branch -M main
 git push -u origin main
 ```
+
+The clone of an empty repo gets git's configured default branch, which may be `master`; `git branch -M main` renames it before the first push.
 
 Pushing directly to `main` is correct **only** here, before protection exists.
 
