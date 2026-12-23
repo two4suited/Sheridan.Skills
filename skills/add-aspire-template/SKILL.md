@@ -23,12 +23,12 @@ Each template is a complete copy of an app, because `aspire new` fetches only th
 - Change the file in `shared/`, then run `scripts/sync-shared.sh`, which copies it into every template that has a file at that path.
 - A template that needs its own version is listed in `shared/own-files.txt` as `<template>/<path>`.
 - A new template gets a shared file by copying it from `shared/`. A test fails when a copy differs.
-- After a Dependabot update of a shared file, run `scripts/sync-shared.sh <template>` with a template it changed.
+- After a Dependabot update of a shared file, run `scripts/sync-shared.sh aspire-azure-pulumi-starter`, which has every shared file. Don't run it without the name then: that restores the old versions.
 
 ## Conventions
 
-- Easiest start: copy the closest existing template (`aspire-azure-pulumi-starter` is the base) and edit (`aspire-entra-pulumi-starter` differs most: it has no `TestFx` and no test project); give the copy a new `name`/`shortName`, `identity`, `groupIdentity` and fresh GUIDs.
-- Target `net11.0` (the `Framework` choice replaces `net11.0`); Aspire packages use the `AspirePackagesVersion` parameter, replaced in `Version="..."` attributes only. When Aspire is updated, change it in every `template.json` too (a test fails until they match). All templates reference one `Sheridan.Aspire.Pulumi` version.
+- Easiest start: copy the closest existing template (`aspire-azure-pulumi-starter` is the base) and give the copy a new `name`/`shortName`, `identity`, `groupIdentity` and fresh GUIDs. `aspire-entra-pulumi-starter` differs most: it has no `TestFx` and no test project.
+- Target `net11.0` (the `Framework` choice replaces `net11.0`); Aspire packages use the `AspirePackagesVersion` parameter, replaced in `Version="..."` attributes only. When Aspire is updated, change it in every `template.json` too (a test fails until they match). All templates reference one version of the `Sheridan.Aspire.Pulumi*` packages (a test checks it).
 - AppHost uses `AddPulumiStack(...)`, `AddPulumiX` resources and `AddDotnetProject` (not `AddProject<Projects.X>`, obsolete). Optional features use `#if <Symbol>` preprocessor guards tied to template parameters.
 - Gate Azure-only infrastructure behind `!builder.ExecutionContext.IsRunMode` so local runs need no Azure credentials or Pulumi CLI.
 - Exclude generated/build output in `sources.exclude` (`bin`, `obj`, `node_modules`, generated `.cs`), and conditionally exclude the Tests project when `TestFx == None` (and `global.json` unless the test framework is MSTest or xUnit.net `v3mtp`).
@@ -39,13 +39,15 @@ Each template is a complete copy of an app, because `aspire new` fetches only th
 
 `tests/Aspire.Templates.Tests` has:
 
-- **Run tests**, automatic for every folder under `templates/`: create the app, check that the `.slnx` lists all projects, `aspire run` until every resource is healthy with no logged errors, and open its pages. The tests of the Redis option name their templates.
+- **Run tests**, automatic for every folder under `templates/`: create the app, check that the `.slnx` lists all projects, `aspire run` until every resource is healthy with no logged errors, and open its pages. The tests of the Redis option name their templates. A template whose pages differ (no "Hello, world!" at `/`, no table at `/weather`) needs a case of its own in the run test.
 - **Publish tests** and **`dotnet test` tests**, written by hand in `TemplatePublishTests.cs`: a new template or option has none until you add them.
 
-The suite takes about ten minutes and has to stay usable before every merge. A new template adds its run test and one publish test with its defaults; test an option only where it changes something no other template covers.
+The suite takes about ten minutes and has to stay usable before every merge. A new template gets its run test and needs one publish test with its defaults; test an option only where it changes something no other template covers.
 
 ```bash
 dotnet test --project tests/Aspire.Templates.Tests
 ```
 
 Needs the Aspire CLI (or `ASPIRE_CLI_PATH`), .NET 11 SDK, a trusted dev cert, and Node.js 22+ for TypeSpec. Tune startup with `ASPIRE_TEMPLATE_TESTS_STARTUP_TIMEOUT_SECONDS` (default 300). Run it before opening the PR and report failures verbatim.
+
+Before merging, run `scripts/check.sh`: it also needs Docker, without which a plain `dotnet test` skips the Redis run tests.
