@@ -100,14 +100,14 @@ var acaEnv = builder.AddPulumiAzureContainerAppEnvironment("aca-env").WithPulumi
 builder.Build().Run();
 ```
 
-- With more than one stack, **every** stack-bound resource needs `.WithPulumiStack(...)`.
-- Stacks sharing a project name must have different stack names.
+- With more than one stack, **every** stack-bound resource needs `.WithPulumiStack(...)`; generation fails and names the resource that lacks it. With a single stack, unbound resources (and their output references) belong to it without the call.
+- Stacks sharing a project name must have different stack names. Since v3.7.0, two stacks that resolve to the same backend, organization, project and stack name (in code or through a `Pulumi:Stack` override) make `aspire publish`, `deploy` and `destroy` fail before Pulumi runs, because each would delete the other's resources. `Pulumi:Stack` renames every stack, so with stacks that share a project use `Pulumi:Stacks:<name>` for each. A renamed stack starts empty, so its first deploy creates its resources again.
 - These names are pinned, so `-e prod` does not change them. `--Pulumi:Stacks:<name>=...` renames one stack, but **an explicit `WithEscEnvironment` stays as written**, so a renamed `prod` stack would still get the `dev` secrets and config here. `--Pulumi:Esc` replaces the list on every stack. In an app with several environments, build both names from `builder.Environment.EnvironmentName`, or leave out `WithEscEnvironment` so that it defaults to `<project>/<stack>`.
 - `DependsOnStack` only orders deploy steps (not `publish`). Cross-stack references already order automatically; use it only for dependencies Aspire can't see.
 
 ## Naming
 
-Azure names derive from project name + Aspire resource name + stack name, shortened deterministically to fit each type's limits. Pin one with `WithAzureName(AzureNameKind.X, "name")`. See the naming concept page.
+Azure names derive from project name + Aspire resource name + stack name, shortened deterministically to fit each type's limits. Pin one with `WithAzureName(AzureNameKind.X, "name")`; since v3.8.0 generation fails, and lists what the resource supports, when nothing uses a pinned name (for example a wrong suffix). `WithAzureName(AzureNameKind.ResourceGroup, ...)` without a suffix pins the resource's own group. Pulumi ids are the Aspire resource names without separators (`ab-c` becomes `abC`); two resources with the same id fail generation, so rename one. See the naming concept page.
 
 ## Customizing generated resources
 
@@ -127,6 +127,23 @@ kv.ConfigureInfrastructure(infra =>
 - Paths follow the `azure-native` schema (`pulumi package get-schema azure-native`); the first segment is the resource's input property (a Vault's settings sit under `properties.`).
 - Values may be literals, `PulumiExpr` results or `${res.prop}` strings. Pulumi YAML has no operators or ternaries; resolve conditions in C# at generation time.
 - Which resources have an overlay, and their root properties, is documented per service under `reference/overlays` in the docs site.
+- Since v3.9.1, collections such as `Databases`, `Secrets` and `SecurityRules` hold only the children declared on that resource, not other resources' children or most resources added with `AddResource`; use `GetResources(type)` for those. In custom code, assigning a different definition to an existing id in `PulumiProgram.Variables`, `Resources` or `Outputs` throws (use `Replace(id, definition)`), and so does `AddResource` with an existing id (change it with `GetResource(id)`).
+
+## Federated credentials on user-assigned identities
+
+Since v3.6.0, `AddPulumiAzureUserAssignedIdentity("id")` takes `.WithFederatedCredential(name, issuer, subject, audience)`, as Aspire's own method does, so that a CI workflow or another issuer signs in as the identity without a secret:
+
+```csharp
+using Sheridan.Aspire.Pulumi.Azure.Base;   // AddPulumiAzureUserAssignedIdentity
+
+builder.AddPulumiAzureUserAssignedIdentity("release-identity")
+    .WithFederatedCredential("github", "https://token.actions.githubusercontent.com", "repo:my-org/my-repo:ref:refs/heads/main");
+```
+
+- `issuer` and `subject` are both strings, both parameters, or both `ReferenceExpression`s (which may read outputs of the same stack only). Secret parameters are stored as encrypted stack config.
+- `name` is 3-120 characters and unique on the identity. Several credentials are created one after another; Azure allows 20.
+- `audience` defaults to `api://AzureADTokenExchange` (or the US Government/China one when `azure-native:environment`, `ARM_ENVIRONMENT` or `AZURE_ENVIRONMENT` says so). Pass it when the cloud is chosen only by the Azure CLI, a metadata host or ESC.
+- `AsExisting("name", "resource-group")` (or `PublishAsExisting`) uses an existing identity, which is looked up and never changed or deleted; credentials are added to it.
 
 ## Container App scaling
 
@@ -160,6 +177,26 @@ Each stack runs `pulumi-publish` → `pulumi-provision` → `pulumi-deploy`. Pro
 - Stack outputs can only be read after `aspire deploy` has created the stack. Under `aspire run` a resource given one fails to start, so pass them only in publish mode (`if (builder.ExecutionContext.IsPublishMode)`), e.g. the Entra `ClientId`, and supply your own value (user secrets) for local runs. `IdOutputReference` needs the Front Door bound with `.WithPulumiStack(stack)`.
 - `hub.AddEventHandler(...)` takes a literal URL or a `ReferenceExpression`. An endpoint of an app in a Container Apps or App Service environment of the same stack resolves to its deployed URL (Container Apps need `WithExternalHttpEndpoints()`); a `PulumiOutputReference` (e.g. a Front Door URL) works too. Bind the service with `.WithPulumiStack(...)`. Customize each hub on its own builder (`hub.ConfigureInfrastructure(infra => infra.Hub.Set(...))`); `WebPubSubService.Hubs` is obsolete.
 
+## Deploy-time checks and behaviour
+
+- **Unresolved settings fail the deploy (since v3.8.0).** In `aspire publish` and the first pass, stack outputs don't exist, so variables that read one are left out. When `pulumi-deploy` regenerates the program, a variable that still has no value fails the step before anything is deployed, naming the variable and the resource (a misspelled output, a missing `PULUMI_CONFIG_PASSPHRASE`, a slow backend). Only an output that depends on an app not deployed yet, or an endpoint in another environment, is a warning.
+- **Prebuilt images (since v3.7.0)** (`AddContainer("cache", "docker.io/library/redis", "7.4")`) run that image as is on Container Apps and AKS, with `WithEntrypoint`/`WithArgs` as command and arguments. App Service runs the image too, but ignores the entrypoint and arguments, with a warning. Remove workarounds added with `ConfigureInfrastructure`.
+- **Probes, replicas and ports (since v3.8.0):** `WithHttpProbe` is applied on Container Apps, AKS and App Service (as the health check path), and Container Apps uses `WithReplicas`. On Container Apps and AKS, `HTTP_PORTS` lists all HTTP endpoint ports; Container Apps and App Service don't set `HTTPS_PORTS`.
+- **AKS (since v3.7.0):** workloads get the addresses of the workloads they reference (`http://<name>-service:<port>`); don't set `services__...` by hand. `WithHelmValue` is parsed like `helm --set` since v3.9.0 (double backslashes; `\{` and `\,` for a literal value that starts with `{` or holds commas). `WithTls(issuer)` creates a temporary self-signed certificate secret before deploy, which needs `az` and `kubectl` on the deploying machine. `WithSystemNodePool(minCount: 0)` throws. Workloads are pinned to the first pool added with `AddNodePool`.
+- **Functions:** `WithReference` to Storage, Service Bus, Event Hubs and Cosmos DB sets trigger settings (`{name}__...`) instead of `ConnectionStrings__{name}`.
+- **Key Vault `AddSecret`** writes the parameter's value to the vault (v3.9.0); publishing declares an `aspireSecret…` config key for it, so set it with `pulumi config set --secret` before running `pulumi up` by hand.
+- **Cancelling** a step (Ctrl+C) interrupts `pulumi` and releases the stack lock; a killed update can leave the stack locked, so run `pulumi cancel`.
+
+## Upgrading
+
+Run `pulumi preview` on an existing stack first, since v3.7.0 to v3.9.3 fixed many ignored settings and the first preview can show changes. Each release's "Before you upgrade" list is on the docs site's release notes page. Highlights:
+
+- Replace secrets earlier versions exposed: API Management secret named values were in `Pulumi.yaml` as text (v3.7.0), and Cosmos DB and Redis access keys written to Key Vault were not marked secret.
+- New role assignments now apply without a reference (App Configuration, Key Vault, Event Hubs, Service Bus, Search, SignalR, Web PubSub, OpenAI, Foundry, AKS node subnet). Remove the same role if you granted it by hand, because Azure refuses a duplicate.
+- A resource group pinned with `WithAzureName(AzureNameKind.ResourceGroup, ...)` now applies and replaces the group on an existing stack (v3.8.0). PostgreSQL with `WithPasswordAuthentication` uses the parameters' values; check the login before deploying, or the server is replaced.
+- Event Hubs namespace connection strings are the bare endpoint. Service Bus rules default to `CorrelationFilter`. Web PubSub handlers with no pattern receive all user events. Network security group priorities step by 100.
+- Front Door Private Link to Container Apps asks for the endpoint in the environment's region (v3.9.1); one private DNS zone serves several networks (v3.9.0), and from v3.9.3 its link ids are `<zone><network>VnetLink` (the first is aliased, not replaced).
+
 ## Run mode
 
 Under `aspire start`/F5, deploy-only resources (stack, resource groups, registry, ACA environment, Entra registrations, AKS, network) are hidden from the dashboard. Emulator-backed ones (Cosmos DB, Storage via Azurite, Service Bus) stay visible. Call `HideInRunMode()` on your own deploy-only resource builders to match.
@@ -170,5 +207,7 @@ Under `aspire start`/F5, deploy-only resources (stack, resource groups, registry
 - *`whoami` fails:* run `pulumi login`, or configure a local backend.
 - *"every resource must call WithPulumiStack":* more than one stack exists; bind them all.
 - *Pulumi says a resource "will be destroyed but was not specified in --target list":* usually handled by the provision step; re-run `aspire deploy` and report it as a bug with the generated `Pulumi.yaml` if it persists.
-- *Entra ID breaking change:* `WithRedirectUris`, `WithApplicationOwners`, `WithServicePrincipalOwners`, `WithOwners`, `WithIdTokenIssuance` now throw `InvalidOperationException` on existing applications, and `AsExistingApplication` throws if such settings were applied first.
+- *Stack locked after an interrupted `aspire deploy`:* run `pulumi cancel`.
+- *Deploy fails on an unresolved variable:* see "Deploy-time checks and behaviour".
+- *Entra ID breaking change:* a scope of an existing application passed to `WithApiPermissions` needs its real ID (`EntraIdScope.Id`), or it throws (v3.8.0). `WithReference(entra, connectionName)` on a container or other non-.NET resource uses `connectionName` as the variable prefix (v3.9.2; pass `null` for the old names). Also: `WithRedirectUris`, `WithApplicationOwners`, `WithServicePrincipalOwners`, `WithOwners`, `WithIdTokenIssuance` now throw `InvalidOperationException` on existing applications, and `AsExistingApplication` throws if such settings were applied first.
 - Unsure of an API or resource token: read the package README, the docs site, or the repo source rather than guessing.
