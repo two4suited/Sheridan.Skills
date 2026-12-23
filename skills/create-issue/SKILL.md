@@ -41,6 +41,8 @@ Keep it proportionate: a one-line fix gets a short issue.
 
 **Labels:** one type label (bug, enhancement, documentation, ...) plus any area labels that exist. Where the repo has `priority:*` labels, also add one, as `triage-issues` defines them, except on a question. Leave `now`, `next`, `later` and version labels to triage. **Assignee/milestone/project:** only if the user asked.
 
+Issues can be public. Leave out of the title and body (logs included) secrets, tokens (also inside URLs), connection strings, subscription and tenant IDs, local paths, email addresses and other personal data, putting placeholders such as `<redacted>` in their place. If you find that a real secret was printed, tell the user so they can rotate it, without repeating it.
+
 ## 5. Large requests
 
 If the idea is really several independent changes, propose splitting it into separate issues (one PR each), optionally with a tracking issue that links them as a task list. Create them only after the user agrees to the breakdown.

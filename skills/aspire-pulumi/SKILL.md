@@ -27,12 +27,14 @@ dotnet add package Sheridan.Aspire.Pulumi.Azure.CosmosDB
 ```
 
 ```csharp
+using Sheridan.Aspire.Pulumi;   // AddPulumiStack
+
 var builder = DistributedApplication.CreateBuilder(args);
 
 builder.AddPulumiStack("my-app").WithOrganization("my-org");
 
 var acaEnv = builder.AddPulumiAzureContainerAppEnvironment("aca-env");
-var cosmos = builder.AddPulumiCosmosDB("cosmos");
+var cosmos = builder.AddPulumiCosmosDB("cosmos").RunAsEmulator();   // the emulator is for `aspire run`
 cosmos.AddCosmosDatabase("appdb").AddContainer("items", "/id");
 
 builder.AddDotnetProject("api", "../MyApi/MyApi.csproj")   // Aspire.Hosting.Dotnet, path relative to the AppHost
@@ -45,6 +47,7 @@ builder.Build().Run();
 
 Rules of thumb:
 
+- **Usings:** `AddPulumiX` methods are mostly in `Aspire.Hosting`, which the AppHost already imports. `AddPulumiStack`, `WithPulumiStack`, `WithAzureName`, the Entra resources and each `ConfigureInfrastructure` are in package namespaces (`Sheridan.Aspire.Pulumi...`), so add the `using` when the build says a method doesn't exist.
 - **Don't pin the stack name in a single-stack app.** With `AddPulumiStack("my-app")` the stack is the lower-cased environment. A second argument, as in `AddPulumiStack("my-app", "dev")`, pins it, and then `aspire deploy -e prod` still deploys to `dev`.
 - **Drop-in swap:** `AddPulumiX` replaces `AddAzureX`, with the same `WithX` calls as the official `Aspire.Hosting.Azure.*` integration. When migrating, change the package and the `Add…` call; keep the rest.
 - `AddProject<Projects.X>` is obsolete in Aspire 17; use `AddDotnetProject` from `Aspire.Hosting.Dotnet`.
@@ -77,6 +80,12 @@ Run `aspire publish` first when changing infrastructure and read the generated `
 Add several `AddPulumiStack` calls and bind each resource explicitly:
 
 ```csharp
+using Sheridan.Aspire.Pulumi;              // AddPulumiStack
+using Sheridan.Aspire.Pulumi.Azure.Base;   // WithPulumiStack on Azure resources
+using Sheridan.Aspire.Pulumi.Entra;        // AddPulumiAzureAdAppRegistration
+
+var builder = DistributedApplication.CreateBuilder(args);
+
 var identityStack = builder.AddPulumiStack("my-app-identity", "identity-dev")
     .WithProjectName("my-app").WithOrganization("my-org").WithEscEnvironment("identity/dev");
 
@@ -86,6 +95,8 @@ var azureStack = builder.AddPulumiStack("my-app", "azure-dev")
 
 builder.AddPulumiAzureAdAppRegistration("app-registration").WithPulumiStack(identityStack);
 var acaEnv = builder.AddPulumiAzureContainerAppEnvironment("aca-env").WithPulumiStack(azureStack);
+
+builder.Build().Run();
 ```
 
 - With more than one stack, **every** stack-bound resource needs `.WithPulumiStack(...)`.
@@ -102,6 +113,10 @@ Azure names derive from project name + Aspire resource name + stack name, shorte
 `ConfigureInfrastructure` is available on supported resources, but it edits a property bag of the generated YAML, **not** typed Azure.Provisioning objects:
 
 ```csharp
+using Sheridan.Aspire.Pulumi.Azure.KeyVault;   // ConfigureInfrastructure; each resource type has its own namespace
+
+var kv = builder.AddPulumiAzureKeyVault("kv");
+
 kv.ConfigureInfrastructure(infra =>
 {
     infra.KeyVaultService.Set("properties.enableSoftDelete", true);
@@ -117,7 +132,7 @@ kv.ConfigureInfrastructure(infra =>
 On Azure Container Apps, set scale per compute resource (the Pulumi counterpart of `PublishAsAzureContainerApp((infra, app) => app.Template.Scale...)`). Ignored for resources published as jobs:
 
 ```csharp
-builder.AddCSharpApp("api", "Api/Api.csproj")
+builder.AddDotnetProject("api", "../MyApi/MyApi.csproj")
     .WithExternalHttpEndpoints()
     .WithPulumiContainerAppScale(minReplicas: 1, maxReplicas: 10, cooldownPeriod: 30)
     .WithPulumiHttpScaleRule("http-concurrency", concurrentRequests: 10)

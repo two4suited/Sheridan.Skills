@@ -47,7 +47,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
-        with: { global-json-file: global.json }
+        with: { dotnet-version: 11.0.x }
       - run: dotnet test --configuration Release
 
   deploy:
@@ -63,7 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
-        with: { global-json-file: global.json }
+        with: { dotnet-version: 11.0.x }
       - uses: azure/login@v2             # for the Azure CLI: `aspire deploy` runs `az acr login`
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
@@ -74,10 +74,11 @@ jobs:
         with:
           organization: my-org
           requested-token-type: urn:pulumi:token-type:access_token:organization
-      # Install the Aspire CLI using the method in the current Aspire docs (install script or tool).
+      - run: dotnet tool install --global Aspire.Cli   # add --version to match the AppHost's Aspire packages
       - run: aspire deploy -e prod -- --Pulumi:Stack=prod
 ```
 
+- **SDK version:** the sample names it, because most apps have no `global.json`, or one without `sdk.version` (which makes `setup-dotnet` fall back to the latest LTS). If the repo pins `sdk.version` there, use `global-json-file: global.json` instead.
 - Pin to the major tags above, but verify the current majors and inputs of `azure/login`, `pulumi/actions`, `pulumi/auth-actions` and `actions/*` when you write the file, and prefer pinning third-party actions by commit SHA if the repo does that elsewhere.
 - **Name the stack in every deploy job.** `-e prod` selects the stack `prod` only when the AppHost doesn't pin one: with `AddPulumiStack("my-app", "dev")`, `aspire deploy -e prod` deploys to `dev`. `--Pulumi:Stack=prod` wins over a pinned name. With several stacks in the AppHost, pass one `--Pulumi:Stacks:<name>=...` for each instead. Neither changes an explicit `WithEscEnvironment`: check that the AppHost doesn't give production another environment's ESC list (see "Multiple stacks" in `aspire-pulumi`).
 - **Both sign-ins are needed.** With `ARM_USE_OIDC` the Pulumi `azure-native` provider requests its own GitHub token and fails without `ARM_CLIENT_ID`, `ARM_TENANT_ID` and `ARM_SUBSCRIPTION_ID`; it doesn't fall back to the Azure CLI session. This comes from the provider's source; the workflow has not been run against Azure from here, so check the first staging deploy.
