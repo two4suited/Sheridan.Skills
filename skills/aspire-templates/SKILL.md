@@ -32,9 +32,9 @@ aspire run
 
 Aspire 17 asks you to trust the repository first, so run `aspire new` in an interactive terminal. For a local checkout, pass `--template-path <templates-repo>/templates/<template>` without `--template-repository`.
 
-To have `aspire new`, `aspire add` and `aspire agent init` offer the Sheridan templates, packages and skills without these paths, set up the configuration source in [Sheridan.Aspire.Platform](https://github.com/two4suited/Sheridan.Aspire.Platform#readme).
+To have `aspire new`, `aspire add` and `aspire agent init` offer the Sheridan templates, packages and skills without these paths, set `ASPIRE_INIT_SOURCE_URL` to `https://github.com/two4suited/Sheridan.Aspire.Platform.git` first; its [README](https://github.com/two4suited/Sheridan.Aspire.Platform#readme) covers new and existing apps.
 
-Template options (e.g. `UseRedisCache`, `TestFx`, `ApiStyle`) are template parameters; check the template's `.template.config/template.json` for the exact names and choices before passing them. The generated `aspire.config.json` registers `Sheridan.Aspire.Pulumi.*` as an integration source, so `aspire add` offers those packages.
+`aspire new` asks for the template options (e.g. `UseRedisCache`, `TestFx`, `ApiStyle`) and takes no arguments for them. To set them on the command line, use `dotnet new` with a local checkout; the exact names and choices are in the template's `.template.config/template.json`. The generated `aspire.config.json` registers `Sheridan.Aspire.Pulumi.*` as an integration source, so `aspire add` offers those packages.
 
 ## After scaffolding
 

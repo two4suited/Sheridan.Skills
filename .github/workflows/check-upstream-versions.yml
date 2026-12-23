@@ -88,3 +88,10 @@ jobs:
             Open update PR: ${{ steps.pr.outputs.number || 'none' }}
             - If it is "none", create branch `chore/upstream-skill-update` from the current checkout, commit all changes (including .github/tracked-versions.json), push, and open a PR to main titled "Update skills for upstream releases" listing each version bump and what changed in the skills. If that branch is left over on the remote from an earlier PR, overwrite it.
             - If it is a number, its branch `chore/upstream-skill-update` is already checked out. Commit only what this run needs, push to that branch, and add the new version bumps to that PR's description. Do not open another PR.
+
+      # The PR is opened with github.token, which starts no pull_request workflows, so Check skills doesn't run on it.
+      - name: Check the skills
+        if: steps.check.outputs.changed == 'true' || inputs.force
+        run: |
+          pip install pyyaml
+          python3 scripts/check-skills.py
