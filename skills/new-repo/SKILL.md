@@ -38,7 +38,7 @@ Create these, tailored to the stack and kind. Keep each short and real, with no 
 - **README.md:** name, description, what it is, how to build/test, and how it's released (tag-driven; semver for packages, CalVer for apps). For packages, include install and usage snippets once they exist.
 - **.gitignore:** for the stack (e.g. `dotnet new gitignore`, or GitHub's template via `gh api /gitignore/templates/<Name> --jq .source`).
 - **LICENSE:** the chosen license, with the current year and `Brian Sheridan` as holder unless told otherwise (`gh api /licenses/<key> --jq .body`).
-- **CLAUDE.md:** the exact build and test commands, repo layout, where READMEs/docs live, and the versioning scheme, so `work-on-issue` and `release` can read their conventions here.
+- **CLAUDE.md:** the exact build and test commands, repo layout, where READMEs/docs live, and the versioning scheme, so `work-on-issue` and `release` can read their conventions here. Also say there to comment on issues while working on them, with the list under "Comment on the issue as you go" in `work-on-issue` copied in.
 - **.github/workflows/ci.yml:** on `pull_request` and `push` to `main`: restore/build/test for the stack. Name the job clearly (e.g. `build`); that name becomes the required check.
 - **.github/ISSUE_TEMPLATE/** (`bug_report.md`, `feature_request.md`) and **.github/pull_request_template.md** (summary, `Closes #`, README/docs updated, tests).
 - **.claude/skills/triage-issues/SKILL.md:** a copy of `triage-issues` from Sheridan.Skills, so issues can be triaged in the repo without installing the plugin. If the new repo is public, also open a PR in Sheridan.Skills that adds it to the list of copies in the README. Never name a private repo there.

@@ -36,6 +36,10 @@ On Aspire 17+, `aspire agent init` writes the same settings for you. The skills 
 
 `skills/triage-issues/SKILL.md` is the source. `.claude/skills/triage-issues` links to it here, and Sheridan.Aspire.Pulumi, Sheridan.Typespec.Aspnet, Sheridan.Aspire.Platform and Sheridan.Templates each keep a copy at `.claude/skills/triage-issues/SKILL.md`, so it works there without installing the plugin. Change it here first, then copy the file to those four.
 
+- `work-on-issue`: take an issue from branch to merged pull request, commenting on the issue as the work goes.
+
+Sheridan.Typespec.Aspnet has its own version of `work-on-issue`, and Sheridan.Aspire.Pulumi, Sheridan.Templates and Sheridan.Aspire.Platform repeat the comment rule in their `CLAUDE.md`. When the rule changes here, change those too.
+
 ## Pull requests
 
 - `review-and-merge`: the standing rule for every pull request. Claude Opus reviews it, the findings are fixed, and it is merged without waiting for a human review. The other skills that open or handle pull requests finish with it.
