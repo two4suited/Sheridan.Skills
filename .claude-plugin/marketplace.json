@@ -4,14 +4,32 @@
     "name": "Brian Sheridan",
     "url": "https://github.com/two4suited"
   },
-  "description": "Sheridan skills marketplace: GitHub workflow and Aspire/.NET development skills.",
+  "description": "Sheridan skills marketplace: Aspire/.NET development and GitHub workflow skills, as two plugins.",
   "homepage": "https://github.com/two4suited/Sheridan.Skills",
   "repository": "https://github.com/two4suited/Sheridan.Skills",
   "plugins": [
     {
-      "name": "sheridan-skills",
+      "name": "sheridan-aspire",
+      "source": "./plugins/sheridan-aspire",
+      "description": "Sheridan Aspire/.NET development: templates, Pulumi, Entra auth, TypeSpec, testing, observability and CI/CD.",
+      "author": {
+        "name": "Brian Sheridan",
+        "url": "https://github.com/two4suited"
+      },
+      "homepage": "https://github.com/two4suited/Sheridan.Skills",
+      "repository": "https://github.com/two4suited/Sheridan.Skills",
+      "category": "developer-tools",
+      "keywords": [
+        "aspire",
+        "dotnet",
+        "pulumi",
+        "typespec"
+      ]
+    },
+    {
+      "name": "sheridan-workflow",
       "source": "./",
-      "description": "Sheridan skills for GitHub workflow (issues, PR reviews, dependency triage, releases, repo setup and hygiene) and Aspire/.NET development (templates, Pulumi, Entra auth, TypeSpec, testing, observability, CI/CD).",
+      "description": "Sheridan GitHub workflow and repository maintenance: issues, pull requests reviewed by Claude and merged without a human, dependency triage, releases, ADRs, repo setup and hygiene.",
       "author": {
         "name": "Brian Sheridan",
         "url": "https://github.com/two4suited"
@@ -26,5 +44,8 @@
         "repo"
       ]
     }
-  ]
+  ],
+  "renames": {
+    "sheridan-skills": "sheridan-aspire"
+  }
 }
