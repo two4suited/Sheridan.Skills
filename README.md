@@ -15,7 +15,12 @@ claude plugin install sheridan-aspire@sheridan
 claude plugin install sheridan-workflow@sheridan
 ```
 
-The two were one plugin, `sheridan-skills`. An existing install of it becomes `sheridan-aspire` when the marketplace updates; install `sheridan-workflow` too to keep the other skills.
+The two were one plugin, `sheridan-skills`. In Claude Code, an install of it at user scope becomes `sheridan-aspire` when the marketplace updates. Elsewhere, change it yourself:
+
+- Where a project's `.claude/settings.json` or `.github/copilot/settings.json` enables `sheridan-skills@sheridan`, change that to `sheridan-aspire@sheridan` when you move the `ref`.
+- Copilot CLI: `copilot plugin uninstall sheridan-skills@sheridan`, then `copilot plugin install sheridan-aspire@sheridan`.
+
+Until then the old plugin, with all its skills, can stay active. Install `sheridan-workflow` too to keep the other skills.
 
 ## Updates
 
