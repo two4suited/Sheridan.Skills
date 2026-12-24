@@ -12,7 +12,7 @@ This skill is for **consuming** the emitter. To change the emitter itself, work 
 ## Prerequisites
 
 - Node.js 22+ with npm, and the **.NET 11 SDK** (the generated code targets .NET 11 only).
-- .NET 10 is not supported (generated code needs .NET 11 and C# 15 only). Multipart bodies and JSON Lines / server-sent-event streams are generated since v1.7.0 (see below); the few shapes still refused are under `unsupported-type` in Troubleshooting. File bodies are supported (streamed). The emitter is tested with TypeSpec 1.19; 1.18 or later is accepted. Check the conformance page when a spec uses something unusual.
+- .NET 10 is not supported (generated code needs .NET 11 and C# 15 only). Multipart request bodies and JSON Lines / server-sent event (SSE) streams are generated since v1.7.0 (see below); the few shapes still refused are under `unsupported-type` in Troubleshooting. File bodies are supported (streamed). The emitter is tested with TypeSpec 1.19; 1.18 or later is accepted. Check the conformance page when a spec uses something unusual.
 
 ## Setup
 
