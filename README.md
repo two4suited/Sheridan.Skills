@@ -65,7 +65,7 @@ On Aspire 17+, `aspire agent init` writes the same settings for you. The skills 
 
 - `work-on-issue`: take an issue from branch to merged pull request, commenting on the issue as the work goes.
 
-Sheridan.Typespec.Aspnet also keeps copies of `typespec-aspnet`, `release`, `release-notes` and `protect-main-branch` in `.claude/skills`. Change them here first, then copy the file there. The last three also carry an "In this repository" note, which is the only allowed difference.
+Sheridan.Typespec.Aspnet also keeps copies of `typespec-aspnet`, `release`, `release-notes` and `protect-main-branch` in `.claude/skills`. Change them here first, then copy the file there. The last three also carry an "In this repository" note, which is the only allowed difference besides the `<!-- sample: ... -->` markers, which the copies leave out.
 
 Sheridan.Typespec.Aspnet has its own version of `work-on-issue`, and Sheridan.Aspire.Pulumi, Sheridan.Templates and Sheridan.Aspire.Platform repeat the comment rule in their `CLAUDE.md`. When the rule changes here, change those too.
 
