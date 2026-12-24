@@ -52,7 +52,7 @@ If the session can't edit the Release, do steps 2 and 3 and say in the report th
 Run the workflow manually with its `tag` input:
 
 ```bash
-gh workflow run release-notes.yml -f tag=<tag>
+gh workflow run release-notes.yml --ref main -f tag=<tag>   # without --ref, gh uses GraphQL
 gh run list --workflow release-notes.yml --limit 1
 gh run watch <run-id> --exit-status
 ```

@@ -37,7 +37,7 @@ A Claude Code cloud session refuses `gh repo create`, and it answers 403, not 40
 gh api user/repos -f name=<name> -F private=true -f description='<desc>'
 ```
 
-Attach the new repository to the session (`add_repo`) and clone it. A cloud session can create only private repositories, so for a public one give the user the `gh repo create` command to run.
+Attach the new repository to the session with push access (`add_repo` with `access: "push"`) and clone it. A cloud session can create only private repositories, so for a public one give the user the `gh repo create` command to run.
 
 Work in the clone. The default branch is `main` (see step 4).
 

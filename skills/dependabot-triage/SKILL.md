@@ -40,7 +40,7 @@ Per PR or group:
 
 ## 4. Verify
 
-Check out the PR (`git fetch origin <branch> && git switch <branch>`) and run the repo's build and tests from `CLAUDE.md`. For related PRs, combine them on one branch to test the set together. CI green alone isn't enough for majors; also build locally and run tests if CI doesn't cover everything (integration tests, docs build).
+Check out the PR's current head (`git fetch origin pull/<n>/head && git switch --detach FETCH_HEAD`; push any fix with `git push origin HEAD:<branch>`) and run the repo's build and tests from `CLAUDE.md`. For related PRs, combine them on one branch to test the set together. CI green alone isn't enough for majors; also build locally and run tests if CI doesn't cover everything (integration tests, docs build).
 
 ## 5. Decide
 

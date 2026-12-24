@@ -74,7 +74,7 @@ Follow `create-issue` conventions: check `.github/ISSUE_TEMPLATE/`, use only lab
   - **Environment:** commit, branch, OS, SDK/runtime versions.
   - **Suspected cause:** only if the evidence supports it; say it's a guess.
   - **Acceptance criteria:** `- [ ]` the listed tests pass; no new failures in the suite.
-- **Labels:** a bug label if it exists, plus `flaky`/`tests` style labels only if they exist.
+- **Labels:** a bug label if it exists, plus `flaky`/`tests` style labels only if they exist. Check the spelling: REST may create an unknown label instead of rejecting it.
 
 ```bash
 gh api repos/{owner}/{repo}/issues -f title='<title>' -F body=@<file> -f 'labels[]=<label>' --jq .html_url
