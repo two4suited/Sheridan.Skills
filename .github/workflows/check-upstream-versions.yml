@@ -101,8 +101,10 @@ jobs:
         if: steps.check.outputs.changed == 'true' || inputs.force
         with: { dotnet-version: 11.0.x }
 
+      - name: Install actionlint
+        if: steps.check.outputs.changed == 'true' || inputs.force
+        run: scripts/install-actionlint.sh
+
       - name: Build the code samples
         if: steps.check.outputs.changed == 'true' || inputs.force
-        run: |
-          scripts/install-actionlint.sh
-          python3 scripts/check-samples.py
+        run: python3 scripts/check-samples.py

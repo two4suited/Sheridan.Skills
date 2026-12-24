@@ -75,7 +75,9 @@ if marketplace is not None:
         if not source.startswith("./") or not folder.is_relative_to(root) or not any(folder.glob("skills/*/SKILL.md")):
             errors.append(f"marketplace.json: {name}: source {source!r} is not a ./ path to a folder with skills")
         elif (folder / ".claude-plugin" / "plugin.json").exists():
-            load(folder / ".claude-plugin" / "plugin.json")
+            manifest = load(folder / ".claude-plugin" / "plugin.json")
+            if manifest is not None and "version" in manifest:
+                errors.append(f"{name}: leave out version in plugin.json too")
         if "version" in plugin:
             errors.append(f"marketplace.json: {name}: leave out version, or merges stop reaching users (see README.md)")
     listed = [p.get("name") for p in plugins]

@@ -7,9 +7,10 @@ cd "$(dirname "$0")/.."
 
 python3 -c 'import yaml' 2>/dev/null || { echo "Install PyYAML first: python3 -m pip install --user pyyaml" >&2; exit 1; }
 python3 scripts/check-skills.py
+python3 scripts/check-samples.py --markers
 
 # Files with samples that differ from main, committed or not.
-changed=$(git diff --name-only "$(git merge-base origin/main HEAD)")
+changed=$(git diff --name-only "$(git merge-base origin/main HEAD)" && git ls-files --others --exclude-standard)
 samples=no
 while IFS= read -r file; do
   if [ "$file" = scripts/check-samples.py ] || { [ -f "$file" ] && grep -q '^<!-- sample:' "$file"; }; then

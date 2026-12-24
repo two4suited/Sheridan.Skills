@@ -159,12 +159,16 @@ def check_workflows(found, work):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--only", action="append", choices=GROUPS, help="run only this group (can be repeated)")
-    wanted = parser.parse_args().only or list(GROUPS)
+    parser.add_argument("--markers", action="store_true", help="only check that the markers are in place")
+    arguments = parser.parse_args()
+    wanted = arguments.only or list(GROUPS)
     found = samples()
     missing = [kind for group in GROUPS.values() for kind in group if not any(s[1] == kind for s in found)]
     unknown = [s[1] for s in found if not any(s[1] in group for group in GROUPS.values())]
     if missing or unknown:
         sys.exit(f"sample markers missing: {missing}, unknown: {unknown}")
+    if arguments.markers:
+        return
     tools = {"dotnet": ["dotnet"], "typespec": ["npm", "dotnet"], "workflow": ["actionlint"]}
     absent = sorted({tool for group in wanted for tool in tools[group] if not shutil.which(tool)})
     if absent:

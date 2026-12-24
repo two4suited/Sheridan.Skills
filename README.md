@@ -42,7 +42,7 @@ Claude Code doesn't update plugins from this marketplace by itself unless you [t
 
 Write a skill's frontmatter `description` as a `>-` block: a one-line value with `: ` in it is not valid YAML. `python3 scripts/check-skills.py` (needs PyYAML) checks every skill and the plugin manifest. It runs on pull requests from others; the owner runs `scripts/check.sh` before merging instead. The upstream version workflow also runs it at its end.
 
-Code samples are built too. Put `<!-- sample: KIND -->` on the line above a sample's fence and `python3 scripts/check-samples.py` builds it against the newest Sheridan packages; the script lists the kinds. It needs the .NET 11 SDK, npm and [actionlint](https://github.com/rhysd/actionlint). `scripts/check.sh` runs it when the branch changes a skill that has samples, and so do the two workflows.
+Marked code samples are built too. Put `<!-- sample: KIND -->` on the line above a sample's fence and `python3 scripts/check-samples.py` builds it against the newest Sheridan packages; the script lists the kinds. It needs the .NET 11 SDK, npm and [actionlint](https://github.com/rhysd/actionlint). `scripts/check.sh` runs it when the branch changes a skill that has samples, and so do the two workflows.
 
 After merging a change under `plugins/sheridan-aspire`, [move the skills pin](https://github.com/two4suited/Sheridan.Aspire.Platform#move-the-skills-pin) in Sheridan.Aspire.Platform with a pull request there.
 
