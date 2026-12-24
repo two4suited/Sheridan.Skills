@@ -25,6 +25,7 @@ If the repo's `global.json` sets `"test": {"runner": "Microsoft.Testing.Platform
 
 ## Core pattern (xUnit)
 
+<!-- sample: test -->
 ```csharp
 using System.Net;
 using Aspire.Hosting.Testing;
@@ -68,6 +69,7 @@ Starting the app is slow (containers, builds). Start it once per class/collectio
 
 Before `BuildAsync`:
 
+<!-- sample: test-setup -->
 ```csharp
 using Microsoft.Extensions.DependencyInjection;   // ConfigureHttpClientDefaults
 
@@ -92,6 +94,7 @@ dotnet build
 pwsh MyApp.Tests/bin/Debug/net11.0/playwright.ps1 install --with-deps chromium
 ```
 
+<!-- sample: test-fragment -->
 ```csharp
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;   // for Expect(...)

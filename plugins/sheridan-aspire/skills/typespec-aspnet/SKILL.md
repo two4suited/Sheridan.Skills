@@ -22,6 +22,7 @@ npm install --save-dev "@typespec/compiler@^1.18.0" "@typespec/http@^1.18.0" she
 
 `tspconfig.yaml`:
 
+<!-- sample: tspconfig -->
 ```yaml
 emit:
   - sheridan-typespec-aspnet
@@ -43,6 +44,7 @@ dotnet run --project server/<Name>.Api --urls http://localhost:5199
 
 ## Minimal spec
 
+<!-- sample: tsp -->
 ```typespec
 import "@typespec/http";
 using Http;
@@ -111,8 +113,9 @@ public class WidgetsService(IRequestContext request) : IWidgetsService
 - Parameters and body become method parameters; response headers become case properties; status ranges/defaults become a case with a `StatusCode` to set. `@friendlyName` renames an interface; operations outside an interface go on an interface named after the namespace.
 - Unimplemented stubs throw `NotImplementedException`, which `Use<Name>Api()` turns into `501` (and logs).
 - `IRequestContext` (constructor-injected) exposes `User`, `Headers`, `TraceIdentifier` and `AddResponseHeader`.
-- **Multipart:** a `@multipartBody` becomes a record `<Group><Operation>Parts` (scalar parts like query values, models/lists/dictionaries as JSON, `File` parts as `FileContent`). A missing or unreadable part is `400`; a non-`multipart/form-data` request is `415`. The form is read whole before your service is called. Parts with their own headers, unnamed or nested parts, `multipart/mixed` and nullable parts are errors. An optional part of a number, boolean, enum, date or duration type is `null` when absent (since v1.8.0). Since v1.8.5, in the `minimal` style a multipart body that ends early is `400`, and a JSON body in a charset .NET does not know (or one in quotes) is `415` in both styles; these were `500`. Known issues: with `style: controllers` an early-ending multipart body gets MVC's own validation problem, and in `minimal` a multipart body with text on a boundary line is still `500`. The served OpenAPI document now allows `null` on properties a merge patch can clear, nullable list items and nullable event data, and describes a `uint8[]` body with a non-JSON content type such as `application/octet-stream` as binary.
-- **Streams:** JSON Lines and server-sent events become `IAsyncEnumerable<T>` in your service, flushed as produced; a client disconnect cancels the token and disposes the enumeration. Events carry optional `Id` and `Retry`. Client-sent event streams and two event streams in one operation are errors. Constraints on the lines of a request are not checked: check them yourself. `@encode` is applied to items of JSON Lines, events, JSON parts and XML responses since v1.8.1 (`body-encoding-not-applied` when it can't be). Lists of `uint8` are lists of numbers (not Base64) in JSON, form, XML, JSON Lines, events and JSON parts since v1.8.0.
+- **Charsets and the OpenAPI document (since v1.8.5):** a JSON body in a charset .NET does not know, or one in quotes, is `415` (it was `500`). The served document allows `null` on properties a merge patch can clear, nullable list items and nullable event data. A `uint8[]` body whose content types include no JSON, form or XML one (such as `application/octet-stream`) is described as binary; `text/plain` is still wrongly described as base64.
+- **Multipart:** a request's `@multipartBody` becomes a record `<Group><Operation>Parts` (scalar parts like query values, models/lists/dictionaries as JSON, `File` parts as `FileContent`). A missing or unreadable part is `400`; a non-`multipart/form-data` request is `415`. The form is read whole before your service is called. Parts with their own headers, unnamed or nested parts, `multipart/mixed` and nullable parts are errors. An optional part of a number, boolean, enum, date or duration type is `null` when absent (since v1.8.0). Since v1.8.5, in the `minimal` style a multipart body that ends early is `400` (it was `500`). Known issues: with `style: controllers` such a body gets MVC's own validation problem, and in `minimal` a multipart body with text on a boundary line is still `500`.
+- **Streams:** `JsonlStream<T>` (request or response) and `SSEStream<Events>` (response) are an `IAsyncEnumerable` in your service. A response is flushed as you yield; a client disconnect cancels the token and disposes the enumeration. Events are a generated union `<Group><Operation>Event` with optional `Id` and `Retry`. Client-sent event streams and two event streams in one operation are errors. Constraints on the lines of a request are not checked: check them yourself. `@encode` is applied to items of JSON Lines, events, JSON parts and XML responses since v1.8.1 (`body-encoding-not-applied` when it can't be). Lists of `uint8` are lists of numbers (not Base64) in JSON, form, XML, JSON Lines, events and JSON parts since v1.8.0.
 - **Several response content types** are chosen by the request's `Accept` header (default: the first; never `406`), with `Vary: Accept`. In `minimal`, such a handler returns `JsonHttpResult<T>` and takes an `HttpContext`.
 - **Authorizing against a loaded object:** inject `IResourceAuthorizer` in a service and ask it to evaluate a host policy against the caller and the object. You write the `AuthorizationHandler<TRequirement, TResource>` policies; none is generated. A spec type named `IResourceAuthorizer` is renamed in C#.
 - Mock data comes from `@opExample`, then `@example`; otherwise made up (required properties only). It does not satisfy patterns, so check it where it matters.
