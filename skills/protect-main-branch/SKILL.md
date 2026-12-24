@@ -10,10 +10,11 @@ Pairs with `review-and-merge`: all changes reach `main` through a PR, Opus revie
 
 ## 0. Preconditions
 
-- Confirm the repo and that you have admin rights: `gh repo view --json nameWithOwner,defaultBranchRef,viewerPermission,isPrivate`. `viewerPermission` must be `ADMIN`.
+- Confirm the repo and that you have admin rights: `gh api repos/{owner}/{repo} --jq '{full_name, default_branch, private, admin: .permissions.admin}'`. `admin` must be `true`.
 - The repo needs at least one commit on the default branch (push an initial commit first).
 - Private repos on a free GitHub plan can't enforce rulesets/branch protection. If the API returns a 403 about upgrading, tell the user instead of working around it.
 - Changing repo settings is outward-facing: tell the user what will be applied and get a yes before running the commands below, unless they already asked for exactly this.
+- Claude Code cloud sessions can read rulesets but refuse to write them or repository settings (403). There, give the user the commands from steps 2 and 3 to run, then verify with step 4.
 
 ## 1. Detect existing protection
 
@@ -54,7 +55,7 @@ Do not add a bypass actor by default, so even admins go through a PR. Mention to
 
 ### Required status checks (only if CI exists)
 
-If the repo has GitHub Actions workflows, add this rule after the first workflow run so the check names exist (use the job names shown by `gh pr checks`):
+If the repo has GitHub Actions workflows, add this rule after the first workflow run so the check names exist (use the job names shown by `gh api repos/{owner}/{repo}/commits/<sha>/check-runs --jq '.check_runs[].name'`):
 
 ```json
 { "type": "required_status_checks", "parameters": {

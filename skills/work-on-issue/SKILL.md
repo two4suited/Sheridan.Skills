@@ -10,7 +10,7 @@ Follow these steps in order. Do not skip the review or the merge.
 
 ## 0. Read project conventions first
 
-Check the repo's `CLAUDE.md`, root `README.md`, and any `CONTRIBUTING.md` for the build/test commands, package layout, and doc locations. The steps below name the usual places; where the repo says otherwise, the repo wins. Read the issue with `gh issue view <n> --comments`.
+Check the repo's `CLAUDE.md`, root `README.md`, and any `CONTRIBUTING.md` for the build/test commands, package layout, and doc locations. The steps below name the usual places; where the repo says otherwise, the repo wins. Read the issue with `gh api repos/{owner}/{repo}/issues/<n> --jq '{title, state, body}'` and its comments with `gh api --paginate "repos/{owner}/{repo}/issues/<n>/comments?per_page=100" --jq '.[] | {user: .user.login, body}'` (`gh issue view` is refused in Claude Code cloud sessions).
 
 ## Comment on the issue as you go
 
@@ -49,7 +49,11 @@ Run the repo's build and test commands for the affected projects (e.g. `dotnet b
 
 ## 5. Open the PR
 
-Commit, push the branch, and run `gh pr create`:
+Commit, push the branch, and open the PR (`gh pr create` is refused in Claude Code cloud sessions):
+
+```bash
+gh api repos/{owner}/{repo}/pulls -f title='<title>' -f head='<branch>' -f base=main -F body=@<file> --jq .html_url
+```
 
 - Body includes `Closes #<n>`, a summary of what changed, and a note on which READMEs/docs were updated.
 - Follow any commit/PR attribution instructions from the environment.

@@ -5,18 +5,20 @@ description: Turn a rough idea, bug report, or request into a well-formed GitHub
 
 # Create a GitHub issue
 
-The goal is an issue that someone (or `work-on-issue`) can pick up without a follow-up conversation. Creating an issue is outward-facing, so show the draft and get the user's OK before running `gh issue create`, unless they already said to just file it.
+The goal is an issue that someone (or `work-on-issue`) can pick up without a follow-up conversation. Creating an issue is outward-facing, so show the draft and get the user's OK before creating it, unless they already said to just file it.
+
+These commands use REST because Claude Code cloud sessions refuse the `gh` commands that use GraphQL, such as `gh issue` and `gh pr view`. Run them in the repo's clone, where `gh` fills in `{owner}/{repo}`.
 
 ## 1. Understand the repo
 
-- Identify the repo (`gh repo view --json nameWithOwner`) and read `CLAUDE.md` / `CONTRIBUTING.md` for conventions.
+- Identify the repo (`gh api repos/{owner}/{repo} --jq .full_name`) and read `CLAUDE.md` / `CONTRIBUTING.md` for conventions.
 - Look at `.github/ISSUE_TEMPLATE/`. If templates exist, follow the matching one (bug vs feature) and keep its headings.
-- List the real labels: `gh label list --limit 100`. Only use labels that exist. Don't invent new ones without asking.
+- List the real labels: `gh api --paginate "repos/{owner}/{repo}/labels?per_page=100" --jq '.[].name'`. Only use labels that exist. Don't invent new ones without asking.
 
 ## 2. Check for duplicates
 
 ```bash
-gh issue list --state all --search "<key terms>" --limit 20
+gh api -X GET search/issues -F q='repo:{owner}/{repo} is:issue <key terms>' -F per_page=20 --jq '.items[] | {number, state, title}'
 ```
 
 If an open issue already covers it, tell the user and offer to comment on it instead. If a closed one does, link it in the new issue's context.
@@ -52,7 +54,7 @@ If the idea is really several independent changes, propose splitting it into sep
 Write the body to a temp file to avoid shell-quoting problems:
 
 ```bash
-gh issue create --title "<title>" --body-file <file> --label "<l1>,<l2>"
+gh api repos/{owner}/{repo}/issues -f title='<title>' -F body=@<file> -f 'labels[]=<l1>' -f 'labels[]=<l2>' --jq .html_url
 ```
 
 Report the issue URL and number. Offer `work-on-issue` as the next step, but don't start it unprompted.

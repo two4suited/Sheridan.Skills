@@ -56,14 +56,14 @@ Test output can hold connection strings, keys, tokens and dashboard login links,
 For each problem:
 
 ```bash
-gh issue list --state open --search "<test name or error text>" --limit 10
+gh api -X GET search/issues -F q='repo:{owner}/{repo} is:issue <test name or error text>' -F per_page=10 --jq '.items[] | {number, state, title}'
 ```
 
-If an open issue already covers it, add a comment with the new run details (commit, date) instead of filing a duplicate. If a closed one matches, file a new issue and link it as a possible regression.
+If an open issue already covers it, add a comment with the new run details (commit, date) instead of filing a duplicate (`gh api repos/{owner}/{repo}/issues/<n>/comments -F body=@<file>`). If a closed one matches, file a new issue and link it as a possible regression.
 
 ## 6. File the issues
 
-Follow `create-issue` conventions: check `.github/ISSUE_TEMPLATE/`, use only labels from `gh label list`, and write the body to a temp file.
+Follow `create-issue` conventions: check `.github/ISSUE_TEMPLATE/`, use only labels from `gh api --paginate "repos/{owner}/{repo}/labels?per_page=100" --jq '.[].name'`, and write the body to a temp file.
 
 - **Title:** specific, e.g. `OrderServiceTests.Total_includes_tax fails: expected 10.80, got 10.00`.
 - **Body:**
@@ -77,7 +77,7 @@ Follow `create-issue` conventions: check `.github/ISSUE_TEMPLATE/`, use only lab
 - **Labels:** a bug label if it exists, plus `flaky`/`tests` style labels only if they exist.
 
 ```bash
-gh issue create --title "<title>" --body-file <file> --label "<labels>"
+gh api repos/{owner}/{repo}/issues -f title='<title>' -F body=@<file> -f 'labels[]=<label>' --jq .html_url
 ```
 
 Filing is the point of this skill, so don't ask per issue unless the user asked to review first. If there are more than ~10 problems, confirm before filing and offer a tracking issue that links them as a task list.
