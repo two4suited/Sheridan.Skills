@@ -51,12 +51,10 @@ If the idea is really several independent changes, propose splitting it into sep
 
 ## 6. File it
 
-Write the body to a temp file to avoid shell-quoting problems:
+Write the body to a temp file to avoid shell-quoting problems. Check the label names first: REST doesn't reject an unknown one the way `gh issue create` does, and may create it.
 
 ```bash
 gh api repos/{owner}/{repo}/issues -f title='<title>' -F body=@<file> -f 'labels[]=<l1>' -f 'labels[]=<l2>' --jq .html_url
 ```
-
-Check the label names first: REST doesn't reject an unknown one the way `gh issue create` does, and may create it.
 
 Report the issue URL and number. Offer `work-on-issue` as the next step, but don't start it unprompted.
