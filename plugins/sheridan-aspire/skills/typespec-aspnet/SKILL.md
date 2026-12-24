@@ -168,7 +168,7 @@ Your csproj needs `net11.0`, `Nullable` enabled, `ImplicitUsings` **disabled**, 
 - Bearer/OAuth2/OIDC generated projects reference `Microsoft.Bcl.Cryptography` 11.0.1 (NU1903); a hand-written project (`generated-project: false`) needs that reference too.
 - `style: controllers` generates controllers instead of Minimal API routes; same service layer.
 - OpenAPI is served at `/openapi/v1.json` in Development (`ASPNETCORE_ENVIRONMENT=Development`).
-- New hosts redirect to HTTPS and send HSTS outside development; over plain HTTP locally you get an expected "Failed to determine the https port" warning. Enforce HTTPS yourself in a custom host.
+- New hosts redirect to HTTPS and send HSTS outside development; outside development, over plain HTTP, you get an expected "Failed to determine the https port" warning. From the release after v1.8.5 a new host has a `launchSettings.json`, so `dotnet run` starts it in Development. Enforce HTTPS yourself in a custom host.
 - `@versioned` services get models and service interfaces per version (needs `@typespec/versioning` installed); `@list` operations get page-link helpers.
 - **Migrating from `@typespec/http-server-csharp`**: swap the emitter in `package.json`/`tspconfig.yaml`, compile into a fresh `host-output-dir`, move business logic into the new stubs (signatures differ: results are unions), set up auth, then compare OpenAPI and tests. `emit-mocks` ≈ `mocks: true`; `output-type: models` has no equivalent.
 
