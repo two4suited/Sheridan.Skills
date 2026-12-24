@@ -5,7 +5,7 @@ description: Turn a rough idea, bug report, or request into a well-formed GitHub
 
 # Create a GitHub issue
 
-The goal is an issue that someone (or `work-on-issue`) can pick up without a follow-up conversation. Creating an issue is outward-facing, so show the draft and get the user's OK before creating it, unless they already said to just file it.
+The goal is an issue that someone (or `work-on-issue`) can pick up without a follow-up conversation. Creating an issue is outward-facing, so show the draft and get the user's OK before creating it, unless they already said to just file it, or another skill's workflow files it in the user's own repository (such as a follow-up from `review-and-merge` or a deferred update from `dependabot-triage`): those don't stop to ask. An issue in someone else's repository always needs the OK.
 
 These commands use REST because Claude Code cloud sessions refuse the `gh` commands that use GraphQL, such as `gh issue` and `gh pr view`. Run them in the repo's clone, where `gh` fills in `{owner}/{repo}`.
 
@@ -47,7 +47,7 @@ Issues can be public. Leave out of the title and body (logs included) secrets, t
 
 ## 5. Large requests
 
-If the idea is really several independent changes, propose splitting it into separate issues (one PR each), optionally with a tracking issue that links them as a task list. Create them only after the user agrees to the breakdown.
+If the idea is really several independent changes, propose splitting it into separate issues (one PR each), optionally with a tracking issue that links them as a task list. Create them only after the user agrees to the breakdown, unless a workflow as above is filing them.
 
 ## 6. File it
 

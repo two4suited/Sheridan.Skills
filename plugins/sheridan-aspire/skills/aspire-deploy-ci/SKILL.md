@@ -29,6 +29,7 @@ Workflow permissions must include `id-token: write` and `contents: read` (plus `
 
 ## Pulumi path (`aspire deploy`)
 
+<!-- sample: workflow -->
 ```yaml
 name: release
 on:

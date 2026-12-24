@@ -14,8 +14,8 @@ This skill is for **consuming** the packages. To add a new `AddPulumiX` package 
 ## Prerequisites
 
 - .NET 11 SDK. The packages target `net11.0`, so the AppHost must too.
-- Aspire CLI and Pulumi CLI (`pulumi login` done, or a local backend; see below).
-- An Azure subscription and credentials.
+- Aspire CLI. `aspire publish` needs nothing more: it only writes files.
+- To deploy: the Pulumi CLI (`pulumi login` done, or a local backend; see below), the Azure CLI signed in (`az login`; deploy runs `az acr login`, and `az` again for AKS), Docker or Podman to build and push images, and an Azure subscription.
 
 ## Core pattern
 
@@ -27,6 +27,7 @@ dotnet add package Sheridan.Aspire.Pulumi.Azure.CosmosDB
 dotnet add package Aspire.Hosting.Dotnet   # AddDotnetProject
 ```
 
+<!-- sample: apphost -->
 ```csharp
 using Sheridan.Aspire.Pulumi;              // AddPulumiStack
 using Sheridan.Aspire.Pulumi.Azure.Base;   // AddPulumiAzureResourceGroup
@@ -83,6 +84,7 @@ Run `aspire publish` first when changing infrastructure and read the generated `
 
 Add several `AddPulumiStack` calls and bind each resource explicitly:
 
+<!-- sample: apphost -->
 ```csharp
 using Sheridan.Aspire.Pulumi;              // AddPulumiStack
 using Sheridan.Aspire.Pulumi.Azure.Base;   // AddPulumiAzureResourceGroup, WithPulumiStack
@@ -107,16 +109,21 @@ builder.Build().Run();
 - With more than one stack, **every** stack-bound resource needs `.WithPulumiStack(...)`; generation fails and names the resource that lacks it. With a single stack, unbound resources (and their output references) belong to it without the call.
 - Stacks sharing a project name must have different stack names. Since v3.7.0, two stacks that resolve to the same backend, organization, project and stack name (in code or through a `Pulumi:Stack` override) make `aspire publish`, `deploy` and `destroy` fail before Pulumi runs, because each would delete the other's resources. `Pulumi:Stack` renames every stack, so with stacks that share a project use `Pulumi:Stacks:<name>` for each. A renamed stack starts empty, so its first deploy creates its resources again.
 - These names are pinned, so `-e prod` does not change them. `--Pulumi:Stacks:<name>=...` renames one stack, but **an explicit `WithEscEnvironment` stays as written**, so a renamed `prod` stack would still get the `dev` secrets and config here. `--Pulumi:Esc` replaces the list on every stack. In an app with several environments, build both names from `builder.Environment.EnvironmentName`, or leave out `WithEscEnvironment` so that it defaults to `<project>/<stack>`.
-- `DependsOnStack` only orders deploy steps (not `publish`). Cross-stack references already order automatically; use it only for dependencies Aspire can't see.
+- `DependsOnStack` makes `aspire deploy` fully deploy the other stack first. Since v3.11.0 it also links the two at publish: publishing either one runs the other's resources too, and fails if they fail. References between resources in different stacks order them automatically; use the call for dependencies Aspire can't see.
+- Since v3.11.0 a compute environment's identity can get role assignments on resources in another stack, and an environment can use a delegated subnet of a network in another stack. Both stacks need the same Pulumi backend and Azure subscription.
+- Anything else that reads another stack's resources (Azure SQL database users, a Front Door origin for an app) has to be in one stack; `aspire publish` fails and names what to move.
 
 ## Naming
 
 Azure names derive from project name + Aspire resource name + stack name, shortened deterministically to fit each type's limits. Pin one with `WithAzureName(AzureNameKind.X, "name")`; since v3.8.0 generation fails, and lists what the resource supports, when nothing uses a pinned name (for example a wrong suffix). `WithAzureName(AzureNameKind.ResourceGroup, ...)` without a suffix, on a group added with `AddPulumiAzureResourceGroup`, pins its name. Pulumi ids are the Aspire resource names without separators (`ab-c` becomes `abC`); two resources with the same id fail generation, so rename one. See the naming concept page.
 
+Storage accounts, registries, Cosmos DB, Key Vaults, database servers, messaging namespaces and web apps share one name space across all Azure customers, so common names can be taken. Since v3.10.0, `AddPulumiStack(...).WithUniqueNames("contoso")` adds a hash of your value to those names. Set it before the first deploy: adding or changing it later **replaces** the resources.
+
 ## Customizing generated resources
 
 `ConfigureInfrastructure` is available on supported resources, but it edits a property bag of the generated YAML, **not** typed Azure.Provisioning objects:
 
+<!-- sample: apphost-fragment -->
 ```csharp
 using Sheridan.Aspire.Pulumi.Azure.KeyVault;   // ConfigureInfrastructure; each resource type has its own namespace
 
@@ -137,6 +144,7 @@ kv.ConfigureInfrastructure(infra =>
 
 Since v3.6.0, `AddPulumiAzureUserAssignedIdentity("id", rg)` takes `.WithFederatedCredential(name, issuer, subject, audience)`, as Aspire's own method does, so that a CI workflow or another issuer signs in as the identity without a secret:
 
+<!-- sample: apphost-fragment -->
 ```csharp
 using Sheridan.Aspire.Pulumi.Azure.Base;   // AddPulumiAzureUserAssignedIdentity
 
@@ -153,6 +161,7 @@ builder.AddPulumiAzureUserAssignedIdentity("release-identity", rg)
 
 On Azure Container Apps, set scale per compute resource (the Pulumi counterpart of `PublishAsAzureContainerApp((infra, app) => app.Template.Scale...)`). Ignored for resources published as jobs:
 
+<!-- sample: apphost-fragment -->
 ```csharp
 builder.AddDotnetProject("api", "../MyApi/MyApi.csproj")
     .WithExternalHttpEndpoints()
@@ -195,8 +204,10 @@ Each stack runs `pulumi-publish` → `pulumi-provision` → `pulumi-deploy`. Pro
 
 **From v3 to v4: read [the resource groups page](https://brianpsheridan.com/Sheridan.Aspire.Pulumi/concepts/resource-groups/) before touching a deployed app.** Moving a resource to another group replaces it and loses its data. Keep each old per-resource group by declaring it as `AddPulumiAzureResourceGroup("<resource name>-rg")` and passing that, with the resource's `.WithLocation(...)` repeated on the group if it has one (a group whose location changes is replaced with everything in it). The page lists the cases that need more (networking, private Azure SQL, an existing Container Apps environment or AKS cluster, Functions host storage, pinned or shortened names). Never keep an old group by marking it `AsExisting`: Pulumi would delete it. `WithExistingResourceGroup` is gone. The `pulumi preview` must show no replacement or deletion beyond those the page lists.
 
-Run `pulumi preview` on an existing stack first, since v3.7.0 to v3.9.3 fixed many ignored settings and the first preview can show changes. Each release's "Before you upgrade" list is on the docs site's release notes page. Highlights:
+Run `pulumi preview` on an existing stack first, since v3.7.0 to v3.10.0 fixed many ignored settings and the first preview can show changes. Each release's "Before you upgrade" list is on the docs site's release notes page. Highlights:
 
+- v3.9.4: `WithReference` on Application Insights sets `APPLICATIONINSIGHTS_CONNECTION_STRING`, not `ConnectionStrings__<name>`, so `GetConnectionString("<name>")` stops working. A `${...}` in a Container Apps or App Service environment value is now literal text.
+- v3.10.0: generated programs name the provider versions, so an existing stack moves to them, even from newer ones (`WithProviderVersion` chooses another). Adding a private endpoint to a deployed Azure SQL server needs manual steps first, and a Service Bus private endpoint needs the Premium SKU.
 - Replace secrets earlier versions exposed: API Management secret named values were in `Pulumi.yaml` as text (v3.7.0), and Cosmos DB and Redis access keys written to Key Vault were not marked secret.
 - New role assignments now apply without a reference (App Configuration, Key Vault, Event Hubs, Service Bus, Search, SignalR, Web PubSub, OpenAI, Foundry, AKS node subnet). Remove the same role if you granted it by hand, because Azure refuses a duplicate.
 - A resource group pinned with `WithAzureName(AzureNameKind.ResourceGroup, ...)` now applies and replaces the group on an existing stack (v3.8.0). PostgreSQL with `WithPasswordAuthentication` uses the parameters' values; check the login before deploying, or the server is replaced.

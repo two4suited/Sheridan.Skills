@@ -17,3 +17,15 @@ jobs:
       - uses: actions/checkout@v4
       - run: pip install pyyaml
       - run: python3 scripts/check-skills.py
+
+  samples:
+    if: github.event_name != 'pull_request' || github.event.pull_request.user.login != github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 11.0.x }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: scripts/install-actionlint.sh
+      - run: python3 scripts/check-samples.py

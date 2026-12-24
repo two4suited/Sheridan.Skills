@@ -5,7 +5,7 @@ description: Create a new .NET Aspire app from the Sheridan.Templates repo (aspi
 
 # Scaffold an Aspire app from Sheridan.Templates
 
-Source: `github.com/two4suited/Sheridan.Templates`. Every template provisions Azure with Pulumi through `Sheridan.Aspire.Pulumi` (see the `aspire-pulumi` skill) instead of Bicep, targets `net11.0`, and creates a `.slnx` solution. Local runs need no Azure credentials. The templates currently use Aspire 17.0.2 and `Sheridan.Aspire.Pulumi` packages 3.9.1; the repo has no releases or tags (`main` is live).
+Source: `github.com/two4suited/Sheridan.Templates`. Every template provisions Azure with Pulumi through `Sheridan.Aspire.Pulumi` (see the `aspire-pulumi` skill) instead of Bicep, targets `net11.0`, and creates a `.slnx` solution. Local runs need no Azure credentials. The templates currently use Aspire 17.0.2 and `Sheridan.Aspire.Pulumi` packages 4.0.0; the repo has no releases or tags (`main` is live).
 
 ## Pick a template
 
@@ -44,6 +44,7 @@ To have `aspire new`, `aspire add` and `aspire agent init` offer the Sheridan te
 - Replace the sample with the real domain: the "weather" API and page in the Azure, PostgreSQL, AKS and Entra starters (PostgreSQL: the model and migrations in `ApiService/Data`); the todos in the TypeSpec starter (`Spec/main.tsp`, `ApiService/Services/TodosService.cs`, `Web/Components/Pages/TodoList.razor`).
 - `aspire publish` generates the Pulumi program, `aspire deploy` runs `pulumi up`, `aspire destroy` tears it down. Deploying creates billable Azure resources, so confirm with the user first.
 - AKS only: before publishing or deploying, set `Parameters__hostname` (the app's public DNS name) and `Parameters__acme_email` (a real address); the app's README, "DNS and TLS", covers the DNS record. Set `Azure:AKS:VmSize` / `Parameters:acme-server` in the AppHost `appsettings.json`, and register the AGC preview features (`ManagedGatewayAPIPreview`, `ApplicationLoadBalancerPreview`).
+- Every template declares one resource group, `AddPulumiAzureResourceGroup("shared")`, and passes it to each `AddPulumiX` for an Azure resource (required since `Sheridan.Aspire.Pulumi` v4). Deployed, it is named `<stack name>-shared-<environment>`; the READMEs use that name in `az` commands. Declare new Azure resources with `group` as their second argument.
 - Every template's README has "Change the region": resources are created in `eastus`; set `.WithConfig("location", "westeurope")` on `AddPulumiStack` before the first deploy (the AKS region needs Application Gateway for Containers; changing it later replaces the resources).
 - AKS: the gateway answers only for the `hostname` parameter, and the README's "DNS and TLS" steps create the CNAME; `aspire deploy` creates a temporary self-signed `web-tls` certificate for cert-manager to replace, which needs `az` and `kubectl`. `aspire destroy` can time out while Azure deletes the gateway; run it again.
 - New repo? Use `new-repo` (in the `sheridan-workflow` plugin) next to create and protect it.

@@ -34,11 +34,17 @@ claude plugin update sheridan-workflow@sheridan
 
 Then restart Claude Code to load them.
 
+Installs through [Sheridan.Aspire.Platform](https://github.com/two4suited/Sheridan.Aspire.Platform) don't follow `main`: it pins this repository to one commit, and a merge here reaches those users only when the pin moves.
+
 Claude Code doesn't update plugins from this marketplace by itself unless you [turn on auto-update](https://code.claude.com/docs/en/plugins/host-marketplace#turn-on-auto-update) for it.
 
 ## Changing a skill
 
-Write a skill's frontmatter `description` as a `>-` block: a one-line value with `: ` in it is not valid YAML. `python3 scripts/check-skills.py` (needs PyYAML) checks every skill. It runs on pull requests from others; the owner runs `scripts/check.sh` before merging instead. The upstream version workflow also runs it at its end.
+Write a skill's frontmatter `description` as a `>-` block: a one-line value with `: ` in it is not valid YAML. `python3 scripts/check-skills.py` (needs PyYAML) checks every skill and the plugin manifest. It runs on pull requests from others; the owner runs `scripts/check.sh` before merging instead. The upstream version workflow also runs it at its end.
+
+Marked code samples are built too. Put `<!-- sample: KIND -->` on the line above a sample's fence and `python3 scripts/check-samples.py` builds it against the newest Sheridan packages; the script lists the kinds. It needs the .NET 11 SDK, npm and [actionlint](https://github.com/rhysd/actionlint). `scripts/check.sh` runs it when the branch changes a skill that has samples, and so do the two workflows.
+
+After merging a change under `plugins/sheridan-aspire`, [move the skills pin](https://github.com/two4suited/Sheridan.Aspire.Platform#move-the-skills-pin) in Sheridan.Aspire.Platform with a pull request there.
 
 ## Official Aspire skills
 
@@ -58,6 +64,8 @@ On Aspire 17+, `aspire agent init` writes the same settings for you. The skills 
 `skills/triage-issues/SKILL.md` is the source. `.claude/skills/triage-issues` links to it here, and Sheridan.Aspire.Pulumi, Sheridan.Typespec.Aspnet, Sheridan.Aspire.Platform and Sheridan.Templates each keep a copy at `.claude/skills/triage-issues/SKILL.md`, so it works there without installing the plugin. Change it here first, then copy the file to those four.
 
 - `work-on-issue`: take an issue from branch to merged pull request, commenting on the issue as the work goes.
+
+Sheridan.Typespec.Aspnet also keeps copies of `typespec-aspnet`, `release`, `release-notes` and `protect-main-branch` in `.claude/skills`. Change them here first, then copy the file there. The last three start with an "In this repository" note, which is the only allowed difference.
 
 Sheridan.Typespec.Aspnet has its own version of `work-on-issue`, and Sheridan.Aspire.Pulumi, Sheridan.Templates and Sheridan.Aspire.Platform repeat the comment rule in their `CLAUDE.md`. When the rule changes here, change those too.
 
