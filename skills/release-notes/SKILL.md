@@ -32,7 +32,7 @@ Releases can carry a **"Before you upgrade"** section above the generated change
 
 ```bash
 gh run list --workflow release-notes.yml --limit 3
-gh pr list --head "release-notes/<tag>" --state all
+gh api "repos/{owner}/{repo}/pulls?state=all&head={owner}:release-notes/<tag>" --jq '.[] | {number, state, merged_at, html_url}'
 gh run list --workflow docs.yml --limit 1
 ```
 
@@ -41,7 +41,7 @@ gh run list --workflow docs.yml --limit 1
 
 ## Correct a published entry
 
-1. Correct the GitHub Release: `gh release edit <tag> --notes-file <file>`.
+1. Correct the GitHub Release: get its id with `gh api repos/{owner}/{repo}/releases/tags/<tag> --jq .id`, then `gh api -X PATCH repos/{owner}/{repo}/releases/<id> -F body=@<file>`.
 2. Make the same change to the tag's section in `release-notes.md` in a normal PR. On the page, headings sit two levels deeper than in the Release (`##` becomes `####`).
 3. Merge it with `review-and-merge`, and check that the docs deploy ran.
 
@@ -52,12 +52,12 @@ If the session can't edit the Release, do steps 2 and 3 and say in the report th
 Run the workflow manually with its `tag` input:
 
 ```bash
-gh workflow run release-notes.yml -f tag=<tag>
+gh workflow run release-notes.yml --ref main -f tag=<tag>   # without --ref, gh uses GraphQL
 gh run list --workflow release-notes.yml --limit 1
 gh run watch <run-id> --exit-status
 ```
 
-The tag must already have a published GitHub Release (`gh release view <tag>`). If doing several, go from oldest to newest and wait for each PR to merge before starting the next, to avoid conflicts on the same page. The script always inserts at the top, so if the page already has newer releases, move the entry to its place in a PR afterward.
+The tag must already have a published GitHub Release (`gh api repos/{owner}/{repo}/releases/tags/<tag>`). If doing several, go from oldest to newest and wait for each PR to merge before starting the next, to avoid conflicts on the same page. The script always inserts at the top, so if the page already has newer releases, move the entry to its place in a PR afterward.
 
 ## Troubleshooting
 

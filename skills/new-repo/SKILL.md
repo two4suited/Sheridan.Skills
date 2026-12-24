@@ -22,22 +22,32 @@ Owner is `two4suited` unless told otherwise. Confirm name, owner and visibility 
 
 ## 2. Create and clone
 
-Check the name is free: `gh repo view two4suited/<name>` should fail. Then:
+Check the name is free: `gh api repos/two4suited/<name>` should answer 404. Then:
 
 ```bash
 gh repo create two4suited/<name> --private --description "<desc>" --clone
 cd <name>
 ```
 
-(Use `--public` only when requested.) Work in the clone. The default branch is `main` (see step 4).
+(Use `--public` only when requested.)
+
+A Claude Code cloud session refuses `gh repo create`, and it answers 403, not 404, for every repository it hasn't attached, free name or not. There, look for the name with `gh api -X GET search/repositories -f q='<name> in:name user:two4suited' --jq '.items[].full_name'` (creating also fails if the name is taken), then:
+
+```bash
+gh api user/repos -f name=<name> -F private=true -f description='<desc>'
+```
+
+Attach the new repository to the session with push access (`add_repo` with `access: "push"`) and clone it. A cloud session can create only private repositories, so for a public one give the user the `gh repo create` command to run.
+
+Work in the clone. The default branch is `main` (see step 4).
 
 ## 3. Scaffold files
 
 Create these, tailored to the stack and kind. Keep each short and real, with no placeholder TODO text left behind.
 
 - **README.md:** name, description, what it is, how to build/test, and how it's released (tag-driven; semver for packages, CalVer for apps). For packages, include install and usage snippets once they exist.
-- **.gitignore:** for the stack (e.g. `dotnet new gitignore`, or GitHub's template via `gh api /gitignore/templates/<Name> --jq .source`).
-- **LICENSE:** the chosen license, with the current year and `Brian Sheridan` as holder unless told otherwise (`gh api /licenses/<key> --jq .body`).
+- **.gitignore:** for the stack (e.g. `dotnet new gitignore`, or GitHub's template from `https://raw.githubusercontent.com/github/gitignore/main/<Name>.gitignore`).
+- **LICENSE:** the chosen license, with the current year and `Brian Sheridan` as holder unless told otherwise. The text is below the front matter in `https://raw.githubusercontent.com/github/choosealicense.com/gh-pages/_licenses/<key>.txt` (`<key>` in lower case, such as `mit`).
 - **CLAUDE.md:** the exact build and test commands, repo layout, where READMEs/docs live, and the versioning scheme, so `work-on-issue` and `release` can read their conventions here. Also say there to comment on issues while working on them, with the list under "Comment on the issue as you go" in `work-on-issue` copied in.
 - **.github/workflows/ci.yml:** on `pull_request` and `push` to `main`: restore/build/test for the stack. Name the job clearly (e.g. `build`); that name becomes the required check.
 - **.github/ISSUE_TEMPLATE/** (`bug_report.md`, `feature_request.md`) and **.github/pull_request_template.md** (summary, `Closes #`, README/docs updated, tests).
