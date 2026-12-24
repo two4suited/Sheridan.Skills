@@ -28,14 +28,16 @@ dotnet add package Aspire.Hosting.Dotnet   # AddDotnetProject
 ```
 
 ```csharp
-using Sheridan.Aspire.Pulumi;   // AddPulumiStack
+using Sheridan.Aspire.Pulumi;              // AddPulumiStack
+using Sheridan.Aspire.Pulumi.Azure.Base;   // AddPulumiAzureResourceGroup
 
 var builder = DistributedApplication.CreateBuilder(args);
 
 builder.AddPulumiStack("my-app").WithOrganization("my-org");
 
-var acaEnv = builder.AddPulumiAzureContainerAppEnvironment("aca-env");
-var cosmos = builder.AddPulumiCosmosDB("cosmos").RunAsEmulator();   // the emulator is for `aspire run`
+var rg = builder.AddPulumiAzureResourceGroup("shared");
+var acaEnv = builder.AddPulumiAzureContainerAppEnvironment("aca-env", rg);
+var cosmos = builder.AddPulumiCosmosDB("cosmos", rg).RunAsEmulator();   // the emulator is for `aspire run`
 cosmos.AddCosmosDatabase("appdb").AddContainer("items", "/id");
 
 builder.AddDotnetProject("api", "../MyApi/MyApi.csproj")   // Aspire.Hosting.Dotnet, path relative to the AppHost
@@ -48,9 +50,10 @@ builder.Build().Run();
 
 Rules of thumb:
 
-- **Usings:** `AddPulumiX` is in `Aspire.Hosting`, which the AppHost already imports, only for the AppContainers, AppService, ContainerRegistry, CosmosDB, KeyVault, Kubernetes, PostgreSQL, Redis and Sql packages. For every other package (Storage, ServiceBus, Network, EntraId and so on) add `using <package id>;`. `AddPulumiStack` needs `using Sheridan.Aspire.Pulumi;`, and `WithPulumiStack` on an Azure resource and `AddPulumiAzureUserAssignedIdentity` need `using Sheridan.Aspire.Pulumi.Azure.Base;`. `ConfigureInfrastructure` needs the resource package's namespace.
+- **Resource groups (v4):** every `AddPulumiX` that provisions an Azure resource takes its group right after the name, and no package creates one. Declare it with `AddPulumiAzureResourceGroup("shared")`; for a group that already exists add `.AsExisting("name")`, which only refers to it. A group that Pulumi provisions is in the same stack as its resources. Entra registrations and the stack take no group. Check the package version first: before v4 there is no such argument, so use `.WithResourceGroup(rg)`, without which each resource creates its own `<name>-rg`.
+- **Usings:** `AddPulumiX` is in `Aspire.Hosting`, which the AppHost already imports, only for the AppContainers, AppService, ContainerRegistry, CosmosDB, KeyVault, Kubernetes, PostgreSQL, Redis and Sql packages. For every other package (Storage, ServiceBus, Network, EntraId and so on) add `using <package id>;`. `AddPulumiStack` needs `using Sheridan.Aspire.Pulumi;`, and `AddPulumiAzureResourceGroup`, `WithPulumiStack` on an Azure resource and `AddPulumiAzureUserAssignedIdentity` need `using Sheridan.Aspire.Pulumi.Azure.Base;`. `ConfigureInfrastructure` needs the resource package's namespace.
 - **Don't pin the stack name in a single-stack app.** With `AddPulumiStack("my-app")` the stack is the lower-cased environment. A second argument, as in `AddPulumiStack("my-app", "dev")`, pins it, and then `aspire deploy -e prod` still deploys to `dev`.
-- **Drop-in swap:** `AddPulumiX` replaces `AddAzureX`, with the same `WithX` calls as the official `Aspire.Hosting.Azure.*` integration. When migrating, change the package and the `Add…` call; keep the rest.
+- **Drop-in swap:** `AddPulumiX` replaces `AddAzureX`, with the same `WithX` calls as the official `Aspire.Hosting.Azure.*` integration. When migrating, change the package and the `Add…` call, and pass the resource group; keep the rest.
 - `AddProject<Projects.X>` is obsolete in Aspire 17; use `AddDotnetProject` from `Aspire.Hosting.Dotnet`.
 - Prefer `Sheridan.Aspire.Pulumi.Azure.EntraId` (`AddPulumiEntraId`) over the lower-level `Sheridan.Aspire.Pulumi.Entra` (`AddPulumiAzureAdAppRegistration`).
 - Look up the exact package and entry point in the repo's root README package table (Compute, Data, Messaging, AI, Config & security, Networking, Monitoring). Each package has its own `src/<Package>/README.md` with the real signatures; read it before writing code rather than guessing method names.
@@ -82,7 +85,7 @@ Add several `AddPulumiStack` calls and bind each resource explicitly:
 
 ```csharp
 using Sheridan.Aspire.Pulumi;              // AddPulumiStack
-using Sheridan.Aspire.Pulumi.Azure.Base;   // WithPulumiStack on Azure resources
+using Sheridan.Aspire.Pulumi.Azure.Base;   // AddPulumiAzureResourceGroup, WithPulumiStack
 using Sheridan.Aspire.Pulumi.Entra;        // AddPulumiAzureAdAppRegistration
 
 var builder = DistributedApplication.CreateBuilder(args);
@@ -95,7 +98,8 @@ var azureStack = builder.AddPulumiStack("my-app", "azure-dev")
     .DependsOnStack(identityStack);
 
 builder.AddPulumiAzureAdAppRegistration("app-registration").WithPulumiStack(identityStack);
-var acaEnv = builder.AddPulumiAzureContainerAppEnvironment("aca-env").WithPulumiStack(azureStack);
+var rg = builder.AddPulumiAzureResourceGroup("shared").WithPulumiStack(azureStack);
+var acaEnv = builder.AddPulumiAzureContainerAppEnvironment("aca-env", rg).WithPulumiStack(azureStack);
 
 builder.Build().Run();
 ```
@@ -107,7 +111,7 @@ builder.Build().Run();
 
 ## Naming
 
-Azure names derive from project name + Aspire resource name + stack name, shortened deterministically to fit each type's limits. Pin one with `WithAzureName(AzureNameKind.X, "name")`; since v3.8.0 generation fails, and lists what the resource supports, when nothing uses a pinned name (for example a wrong suffix). `WithAzureName(AzureNameKind.ResourceGroup, ...)` without a suffix pins the resource's own group. Pulumi ids are the Aspire resource names without separators (`ab-c` becomes `abC`); two resources with the same id fail generation, so rename one. See the naming concept page.
+Azure names derive from project name + Aspire resource name + stack name, shortened deterministically to fit each type's limits. Pin one with `WithAzureName(AzureNameKind.X, "name")`; since v3.8.0 generation fails, and lists what the resource supports, when nothing uses a pinned name (for example a wrong suffix). `WithAzureName(AzureNameKind.ResourceGroup, ...)` without a suffix, on a group added with `AddPulumiAzureResourceGroup`, pins its name. Pulumi ids are the Aspire resource names without separators (`ab-c` becomes `abC`); two resources with the same id fail generation, so rename one. See the naming concept page.
 
 ## Customizing generated resources
 
@@ -116,7 +120,7 @@ Azure names derive from project name + Aspire resource name + stack name, shorte
 ```csharp
 using Sheridan.Aspire.Pulumi.Azure.KeyVault;   // ConfigureInfrastructure; each resource type has its own namespace
 
-var kv = builder.AddPulumiAzureKeyVault("kv");
+var kv = builder.AddPulumiAzureKeyVault("kv", rg);
 
 kv.ConfigureInfrastructure(infra =>
 {
@@ -131,12 +135,12 @@ kv.ConfigureInfrastructure(infra =>
 
 ## Federated credentials on user-assigned identities
 
-Since v3.6.0, `AddPulumiAzureUserAssignedIdentity("id")` takes `.WithFederatedCredential(name, issuer, subject, audience)`, as Aspire's own method does, so that a CI workflow or another issuer signs in as the identity without a secret:
+Since v3.6.0, `AddPulumiAzureUserAssignedIdentity("id", rg)` takes `.WithFederatedCredential(name, issuer, subject, audience)`, as Aspire's own method does, so that a CI workflow or another issuer signs in as the identity without a secret:
 
 ```csharp
 using Sheridan.Aspire.Pulumi.Azure.Base;   // AddPulumiAzureUserAssignedIdentity
 
-builder.AddPulumiAzureUserAssignedIdentity("release-identity")
+builder.AddPulumiAzureUserAssignedIdentity("release-identity", rg)
     .WithFederatedCredential("github", "https://token.actions.githubusercontent.com", "repo:my-org/my-repo:ref:refs/heads/main");
 ```
 
@@ -188,6 +192,8 @@ Each stack runs `pulumi-publish` → `pulumi-provision` → `pulumi-deploy`. Pro
 - **Cancelling** a step (Ctrl+C) interrupts `pulumi` and releases the stack lock; a killed update can leave the stack locked, so run `pulumi cancel`.
 
 ## Upgrading
+
+**From v3 to v4: read [the resource groups page](https://brianpsheridan.com/Sheridan.Aspire.Pulumi/concepts/resource-groups/) before touching a deployed app.** Moving a resource to another group replaces it and loses its data. Keep each old per-resource group by declaring it as `AddPulumiAzureResourceGroup("<resource name>-rg")` and passing that, with the resource's `.WithLocation(...)` repeated on the group if it has one (a group whose location changes is replaced with everything in it). The page lists the cases that need more (networking, private Azure SQL, an existing Container Apps environment or AKS cluster, Functions host storage, pinned or shortened names). Never keep an old group by marking it `AsExisting`: Pulumi would delete it. `WithExistingResourceGroup` is gone. The `pulumi preview` must show no replacement or deletion beyond those the page lists.
 
 Run `pulumi preview` on an existing stack first, since v3.7.0 to v3.9.3 fixed many ignored settings and the first preview can show changes. Each release's "Before you upgrade" list is on the docs site's release notes page. Highlights:
 
