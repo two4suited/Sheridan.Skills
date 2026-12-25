@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.astro/
+# Written by scripts/sync-skills.mjs
+src/content/docs/get-started/
+src/content/docs/plugins/
+src/content/docs/reference/
