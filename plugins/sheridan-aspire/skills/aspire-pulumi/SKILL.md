@@ -72,6 +72,8 @@ Rules of thumb:
 
 Run `aspire publish` first when changing infrastructure and read the generated `Pulumi.yaml` to confirm it looks right.
 
+Since v5.0.0 there is also a preview step: `aspire do pulumi-preview-<name>` (the name given to `AddPulumiStack`) runs `pulumi preview` for a stack without deploying. Run it before deploying after an upgrade.
+
 ## Stack configuration
 
 - `.WithOrganization("org")`: Pulumi org (ignored for non-Cloud backends).
@@ -203,6 +205,17 @@ Each stack runs `pulumi-publish` → `pulumi-provision` → `pulumi-deploy`. Pro
 ## Upgrading
 
 **From v3 to v4: read [the resource groups page](https://brianpsheridan.com/Sheridan.Aspire.Pulumi/concepts/resource-groups/) before touching a deployed app.** Moving a resource to another group replaces it and loses its data. Keep each old per-resource group by declaring it as `AddPulumiAzureResourceGroup("<resource name>-rg")` and passing that, with the resource's `.WithLocation(...)` repeated on the group if it has one (a group whose location changes is replaced with everything in it). The page lists the cases that need more (networking, private Azure SQL, an existing Container Apps environment or AKS cluster, Functions host storage, pinned or shortened names). Never keep an old group by marking it `AsExisting`: Pulumi would delete it. `WithExistingResourceGroup` is gone. The `pulumi preview` must show no replacement or deletion beyond those the page lists.
+
+**From v4 to v5:** update the packages, run `aspire do pulumi-preview-<name>` and read the points that apply (a clean preview is not an all-clear, since it compares only the Pulumi program). Details are in the [release notes](https://brianpsheridan.com/Sheridan.Aspire.Pulumi/reference/release-notes/).
+
+- `AsExisting` and `PublishAsExisting` are one shared set of methods in the `Aspire.Hosting` namespace: add `using Aspire.Hosting;` if a file lacks it, recompile libraries built against 4.x, and edit static calls such as `AzureStorageExtensions.AsExisting(...)`.
+- Connector namespace: the first deploy over an existing one fails with "cannot create already existing resource"; delete the old gateway first. `Deployment` and `TemplateResources` are gone from `ConfigureInfrastructure`, and `Gateway` is a `PulumiResourceNode`.
+- Sandboxes: new ones can no longer sign in as the group's system-assigned or image-pull identity, or another workload's identity they did not name with `WithSandboxIdentity`; running ones keep the old access until the next deploy.
+- AKS `WithContainerInsights` uses managed identity authentication and logs go to `ContainerLogV2` (move queries and alerts); the deployer must be able to create a data collection rule and association. AKS ingress TLS now covers the hosts of `WithPath(host, ...)`.
+- App Service with the dashboard on (default): web apps move to site containers with a telemetry sidecar and restart; the deployer needs to assign `Website Contributor`.
+- Container Apps private endpoints: a private DNS zone named for the wrong region is replaced.
+
+**v5.1.0:** `PublishAsEventTriggeredPulumiContainerAppJob` adds Container Apps jobs started by events. On App Service a hyphen in an app setting's name is refused by Azure: a connection string `my-db` is set only as `ConnectionStrings__my_db` (read `my_db` in your own code), and any other such setting, such as one from `WithReference` to an app named `api-service`, fails at publish and names the setting, so name the app without hyphens or pass the value with `WithEnvironment`. Sandbox cleanup also deletes suspended sandboxes. A network security perimeter taken with `AsExisting` now gets a profile of its own instead of `defaultProfile`; if 5.0.0 created `defaultProfile` for your stack, the next deploy replaces it (rules are missing in between). To keep it, add `.ConfigureInfrastructure(infra => infra.Profile.Set("profileName", "defaultProfile"))` to the perimeter before the first 5.1.0 deploy, and check `pulumi preview`.
 
 Run `pulumi preview` on an existing stack first, since v3.7.0 to v3.10.0 fixed many ignored settings and the first preview can show changes. Each release's "Before you upgrade" list is on the docs site's release notes page. Highlights:
 

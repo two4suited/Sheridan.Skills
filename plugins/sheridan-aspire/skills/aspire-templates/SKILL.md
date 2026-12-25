@@ -10,7 +10,7 @@ description: >-
 
 # Scaffold an Aspire app from Sheridan.Templates
 
-Source: `github.com/two4suited/Sheridan.Templates`. Every template provisions Azure with Pulumi through `Sheridan.Aspire.Pulumi` (see the `aspire-pulumi` skill) instead of Bicep, targets `net11.0`, and creates a `.slnx` solution. Local runs need no Azure credentials. The templates currently use Aspire 17.0.2 and `Sheridan.Aspire.Pulumi` packages 4.0.1; the repo has no releases or tags (`main` is live).
+Source: `github.com/two4suited/Sheridan.Templates`. Every template provisions Azure with Pulumi through `Sheridan.Aspire.Pulumi` (see the `aspire-pulumi` skill) instead of Bicep, targets `net11.0`, and creates a `.slnx` solution. Local runs need no Azure credentials. The templates currently use Aspire 17.0.2 and `Sheridan.Aspire.Pulumi` packages 5.0.0; the repo has no releases or tags (`main` is live).
 
 ## Pick a template
 
@@ -59,6 +59,8 @@ To have `aspire new`, `aspire add` and `aspire agent init` offer the Sheridan te
 - With `--use-api-management`: before publishing or deploying, set `Parameters__publisherEmail` and `Parameters__publisherName` (or in the AppHost `appsettings.json`; user secrets are not read). The gateway makes the API public and anonymous.
 - AKS only: before publishing or deploying, set `Parameters__hostname` (the app's public DNS name) and `Parameters__acme_email` (a real address); the app's README, "DNS and TLS", covers the DNS record. Set `Azure:AKS:VmSize` / `Parameters:acme-server` in the AppHost `appsettings.json`, and register the AGC preview features (`ManagedGatewayAPIPreview`, `ApplicationLoadBalancerPreview`).
 - Every `AddPulumiX` for an Azure resource takes a resource group as its second argument (required since `Sheridan.Aspire.Pulumi` v4). The templates declare one, `AddPulumiAzureResourceGroup("shared")`, deployed as `<stack name>-shared-<environment>`; multi-stack declares `datarg` and `apprg`, one per stack.
+- With the TypeSpec templates, don't use `TodoItem` (the model in the spec) as the app's name or a part of a dotted name, in any casing: the generated server code then calls the model `TodoItemModel` and the app doesn't build.
+- Each app has a `.github/workflows/deploy.yml` that you start by hand (Actions > Deploy > Run workflow) to run `aspire deploy`; the comments at its top list the setup (OIDC identity, Pulumi state backend, `AZURE_*` variables, a `Parameters__<name>` variable per AppHost parameter). See `aspire-deploy-ci`.
 - Every template's README has "Change the region": resources are created in `eastus`; set `.WithConfig("location", "westeurope")` on `AddPulumiStack` (both stacks in multi-stack) before the first deploy (the AKS region needs Application Gateway for Containers, and the AI chat region must offer the model; changing it later replaces the resources).
 - AKS: the gateway answers only for the `hostname` parameter, and the README's "DNS and TLS" steps create the CNAME; `aspire deploy` creates a temporary self-signed `web-tls` certificate for cert-manager to replace, which needs `az` and `kubectl`. `aspire destroy` can time out while Azure deletes the gateway; run it again.
 - New repo? Use `new-repo` (in the `sheridan-workflow` plugin) next to create and protect it.
