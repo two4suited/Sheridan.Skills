@@ -238,7 +238,7 @@ Run `pulumi preview` on an existing stack first, since v3.7.0 to v3.10.0 fixed m
 
 ## Run mode
 
-Under `aspire start`/F5, deploy-only resources (stack, resource groups, registry, ACA environment, Entra registrations, AKS, network) are hidden from the dashboard. Ones that run locally stay visible: `RunAsEmulator` (Cosmos DB, Storage via Azurite, Service Bus, and since v5.0.0 Event Hubs, SignalR in Serverless mode, Web PubSub and App Configuration), `RunAsContainer` (Azure SQL, PostgreSQL, Redis) and `RunAsExisting` (v5.0.0; see the existing-resources concept page). Call `HideInRunMode()` on your own deploy-only resource builders to match.
+Under `aspire start`/F5, deploy-only resources (stack, resource groups, registry, ACA environment, Entra registrations, AKS, network) are hidden from the dashboard. Ones that run locally stay visible: `RunAsEmulator` (Cosmos DB, Storage via Azurite, Service Bus, App Configuration, and since v5.0.0 Event Hubs, SignalR in Serverless mode and Web PubSub), `RunAsContainer` (PostgreSQL, Redis, and since v5.0.0 Azure SQL) and `RunAsExisting` (Storage and Service Bus; most other resources since v5.0.0; see the existing-resources concept page). Call `HideInRunMode()` on your own deploy-only resource builders to match.
 
 ## Troubleshooting
 

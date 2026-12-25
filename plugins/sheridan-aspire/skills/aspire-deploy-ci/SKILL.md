@@ -73,6 +73,7 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       # That sign-in can only get new tokens for a few minutes, and images are pushed after provisioning: get the registry's now.
+      # With an azblob:// backend, also run: az account get-access-token --resource https://storage.azure.com --output none
       - run: az account get-access-token --resource https://containerregistry.azure.net --output none
       - uses: pulumi/actions@v6          # installs the Pulumi CLI (no `up` run)
       - uses: pulumi/auth-actions@v1
