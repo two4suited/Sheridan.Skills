@@ -76,7 +76,7 @@ Register checks in ServiceDefaults (`builder.Services.AddHealthChecks()`), tag t
 
 ## Deployed telemetry
 
-Run-mode OTLP goes to the local dashboard. Deployed, it depends on the environment. `AddPulumiAzureContainerAppEnvironment` and `AddPulumiAzureAppServiceEnvironment` deploy the Aspire dashboard by default (`WithDashboard(false)` turns it off), so every Sheridan template except the AKS one has it. That dashboard keeps telemetry in memory only, so for production add a backend:
+Run-mode OTLP goes to the local dashboard. Deployed, it depends on the environment. `AddPulumiAzureContainerAppEnvironment` and `AddPulumiAzureAppServiceEnvironment` deploy the Aspire dashboard by default (`WithDashboard(false)` turns it off), so every Sheridan template except the AKS one and the App Service one (which turns it off) has it. That dashboard keeps telemetry in memory only, so for production add a backend:
 
 - **Azure Monitor / Application Insights:** add `Azure.Monitor.OpenTelemetry.AspNetCore` to ServiceDefaults and call `builder.Services.AddOpenTelemetry().UseAzureMonitor()` when `APPLICATIONINSIGHTS_CONNECTION_STRING` is set, so local runs without it keep using OTLP. Provision with `AddPulumiApplicationInsights` (package `Sheridan.Aspire.Pulumi.Azure.ApplicationInsights`; `.WithLogAnalyticsWorkspace(...)` takes an `AddPulumiLogAnalyticsWorkspace` from `.OperationalInsights`) and give it to each service with `.WithReference(insights)`, which sets that variable since v3.9.4. Earlier versions set `ConnectionStrings__<name>` instead, so upgrade, or nothing is sent and no error is logged.
 - **Azure Container Apps:** the environment can forward OpenTelemetry to a collector or Application Insights; AKS needs a collector/agent or the in-process exporter above.
@@ -92,4 +92,4 @@ Run-mode OTLP goes to the local dashboard. Deployed, it depends on the environme
 | Custom spans/metrics missing | `AddSource`/`AddMeter` names match exactly, and an `ActivityListener` exists (it does once tracing is configured) |
 | Traces break between services | Calls use `HttpClient` from DI/service discovery, not a hand-made client, and messaging propagates `traceparent` |
 | Resource stuck "Starting" | Health endpoint missing or unhealthy; read console logs for the resource |
-| Works locally, nothing in Azure | Looking in Application Insights without an exporter or without `APPLICATIONINSIGHTS_CONNECTION_STRING` on the app (see above). On Container Apps and App Service, check the deployed Aspire dashboard too |
+| Works locally, nothing in Azure | Looking in Application Insights without an exporter or without `APPLICATIONINSIGHTS_CONNECTION_STRING` on the app (see above). On Container Apps and App Service, check the deployed Aspire dashboard too, unless it is turned off |

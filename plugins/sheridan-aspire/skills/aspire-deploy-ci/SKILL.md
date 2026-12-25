@@ -21,7 +21,7 @@ Deploying creates or changes billable Azure resources. Get the user's go-ahead b
 
 ## Authentication: OIDC, no secrets
 
-**Azure:** create a Microsoft Entra app registration (or user-assigned managed identity) with a **federated credential** for the repo and environment (subject like `repo:two4suited/<repo>:environment:production`), grant it the roles it needs on the target subscription/resource group (least privilege; `Contributor` plus `User Access Administrator` only if the stack assigns roles), and store only the non-secret IDs as repo/environment **variables**: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`. Creating that identity and granting roles is the user's decision; give them the exact commands rather than running them against their tenant unasked.
+**Azure:** create a Microsoft Entra app registration (or user-assigned managed identity) with a **federated credential** for the repo and environment (subject `repo:two4suited@<owner id>/<repo>@<repo id>:environment:production` for a repository created, renamed or transferred since 2026-07-15, `repo:two4suited/<repo>:environment:production` for an older one; `gh api repos/two4suited/<repo> --jq '.owner.id, .id'` shows the ids, and a failed sign-in shows the subject GitHub sent), grant it the roles it needs on the target subscription/resource group (least privilege; `Contributor` plus `User Access Administrator` only if the stack assigns roles; an app using `AddPulumiEntraId` also needs the Microsoft Graph application permission `Application.ReadWrite.All` with admin consent), and store only the non-secret IDs as repo/environment **variables**: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`. Creating that identity and granting roles is the user's decision; give them the exact commands rather than running them against their tenant unasked.
 
 **Pulumi Cloud:** use OIDC token exchange via `pulumi/auth-actions` (configure a trusted OIDC issuer for the repo in Pulumi Cloud), or a `PULUMI_ACCESS_TOKEN` environment secret if OIDC isn't set up. With a local/self-managed backend, point `PULUMI_BACKEND_URL` at storage the identity can reach and set `PULUMI_CONFIG_PASSPHRASE` as an environment secret.
 
@@ -72,6 +72,9 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      # That sign-in can only get new tokens for a few minutes, and images are pushed after provisioning: get the registry's now.
+      # With an azblob:// backend, also run: az account get-access-token --resource https://storage.azure.com --output none
+      - run: az account get-access-token --resource https://containerregistry.azure.net --output none
       - uses: pulumi/actions@v6          # installs the Pulumi CLI (no `up` run)
       - uses: pulumi/auth-actions@v1
         with:
