@@ -57,6 +57,7 @@ Rules of thumb:
 - **Drop-in swap:** `AddPulumiX` replaces `AddAzureX`, with the same `WithX` calls as the official `Aspire.Hosting.Azure.*` integration. When migrating, change the package and the `Add…` call, and pass the resource group; keep the rest.
 - `AddProject<Projects.X>` is obsolete in Aspire 17; use `AddDotnetProject` from `Aspire.Hosting.Dotnet`.
 - Prefer `Sheridan.Aspire.Pulumi.Azure.EntraId` (`AddPulumiEntraId`) over the lower-level `Sheridan.Aspire.Pulumi.Entra` (`AddPulumiAzureAdAppRegistration`).
+- For an Azure resource with no package, `AddPulumiInfrastructure` declares it and `GetOutput` reads its outputs (v5.0.0).
 - Look up the exact package and entry point in the repo's root README package table (Compute, Data, Messaging, AI, Config & security, Networking, Monitoring). Each package has its own `src/<Package>/README.md` with the real signatures; read it before writing code rather than guessing method names.
 
 ## Commands
@@ -68,11 +69,11 @@ Rules of thumb:
 | Deploy another environment/stack | `aspire deploy -e prod`. This selects the stack (`prod`) only when `AddPulumiStack` has no second argument and nothing below overrides it |
 | Override stack/ESC | `aspire deploy -- --Pulumi:Stack=qa --Pulumi:Esc=shared/qa,myproj/qa` (or `Pulumi__Stack` / `Pulumi__Esc` env vars). `Pulumi:Stack` renames every stack, and wins over a pinned name. It doesn't change an explicit `WithEscEnvironment` |
 | Override one of several stacks | `aspire deploy -- --Pulumi:Stacks:my-app=azure-qa`, with the first argument of `AddPulumiStack` as the key. It wins over `Pulumi:Stack` (since v3.7.0) |
-| Tear down | `aspire destroy` or `aspire do pulumi-destroy-<name>` |
+| Tear down | `aspire destroy` or `aspire do pulumi-destroy-<name>`. `aspire destroy` takes no arguments after `--` (Aspire CLI 17.0.1), so choose a stack with `Pulumi__Stack` / `Pulumi__Esc`, or use `aspire do pulumi-destroy-<name> -- --Pulumi:Stack=qa` |
 
 Run `aspire publish` first when changing infrastructure and read the generated `Pulumi.yaml` to confirm it looks right.
 
-Since v5.0.0 there is also a preview step: `aspire do pulumi-preview-<name>` (the name given to `AddPulumiStack`) runs `pulumi preview` for a stack without deploying. Run it before deploying after an upgrade.
+Since v5.0.0 there is also a preview step: `aspire do pulumi-preview-<name>` (the name given to `AddPulumiStack`) runs `pulumi preview` for a stack without deploying. Run it before deploying after an upgrade, with every override the deploy uses, such as `aspire do pulumi-preview-my-app -- --Pulumi:Stack=prod`. A stack that doesn't exist is previewed as all new, so that on a deployed app means the wrong stack or backend. Each app that is built always shows an image change.
 
 ## Stack configuration
 
@@ -80,7 +81,7 @@ Since v5.0.0 there is also a preview step: `aspire do pulumi-preview-<name>` (th
 - `.WithProjectName("proj")`: Pulumi project; defaults to the Aspire resource name.
 - `.WithEscEnvironment("project/env1", "project/env2")`: import existing ESC environments (later override earlier). Default is `<project>/<stack>`, created on deploy if missing.
 - `.WithConfig(key, value)` / `.WithConfig(key, value, secret: true)` / `.WithProviderConfig(provider, key, value)`: plain config goes in the stack file; secrets are never written to it and are set with `pulumi config set --secret` during deploy/destroy. Since v3.5.1 the same holds for secret parameters used as environment variables and for secret stack outputs: they are set as encrypted stack config, never written to `Pulumi.yaml`. Earlier versions wrote them in plain text, so rotate any that were in a committed or shared `Pulumi.yaml`.
-- **Local backend (no Pulumi Cloud/ESC):** `.WithLocalBackend("/path/to/state")`, or set `PULUMI_BACKEND_URL` / `pulumi login file://...`. `whoami` and ESC are skipped. Set `PULUMI_CONFIG_PASSPHRASE` (empty string for none) for the passphrase secrets provider; deploying with secrets needs the stack's secrets provider, so this is required with a local backend. If you run `pulumi up` by hand on an `aspire publish` project, first set each `aspireSecret…` key with `pulumi config set --secret` (publish sets no config).
+- **Local backend (no Pulumi Cloud/ESC):** `.WithLocalBackend("/path/to/state")`, or set `PULUMI_BACKEND_URL` / `pulumi login file://...`. `whoami` and ESC are skipped. Deploying with secrets needs the stack's secrets provider. With the default passphrase provider set `PULUMI_CONFIG_PASSPHRASE` (empty string for none); a stack created with a key instead, such as `.WithSecretsProvider("azurekeyvault://my-vault.vault.azure.net/keys/pulumi")` (v5.0.0), doesn't need it. If you run `pulumi up` by hand on an `aspire publish` project, first set each `aspireSecret…` key with `pulumi config set --secret` (publish sets no config).
 
 ## Multiple stacks
 
@@ -154,6 +155,8 @@ builder.AddPulumiAzureUserAssignedIdentity("release-identity", rg)
     .WithFederatedCredential("github", "https://token.actions.githubusercontent.com", "repo:my-org/my-repo:ref:refs/heads/main");
 ```
 
+- A GitHub repository created, renamed or transferred since 2026-07-15 sends the ids in the subject: `repo:my-org@<owner id>/my-repo@<repo id>:ref:refs/heads/main` (`gh api repos/my-org/my-repo --jq '.owner.id, .id'`).
+
 - `issuer` and `subject` are both strings, both parameters, or both `ReferenceExpression`s (which may read outputs of the same stack only). Secret parameters are stored as encrypted stack config.
 - `name` is 3-120 characters and unique on the identity. Several credentials are created one after another; Azure allows 20.
 - `audience` defaults to `api://AzureADTokenExchange` (or the US Government/China one when `azure-native:environment`, `ARM_ENVIRONMENT` or `AZURE_ENVIRONMENT` says so). Pass it when the cloud is chosen only by the Azure CLI, a metadata host or ESC.
@@ -174,6 +177,7 @@ builder.AddDotnetProject("api", "../MyApi/MyApi.csproj")
 
 - Also available: `WithPulumiMemoryScaleRule`, `WithPulumiCustomScaleRule(name, kedaType, metadata, useEnvironmentIdentity)` and `PublishAsPulumiContainerApp(scale => ...)` for the full `PulumiContainerAppScale`.
 - The default is a single fixed replica; `MaxReplicas` is 1, or 10 once a rule is added. Scale to zero (`minReplicas: 0`) needs an HTTP or event-driven rule; CPU and memory rules cannot scale to zero.
+- Jobs that events start (v5.1.0): `.PublishAsEventTriggeredPulumiContainerAppJob(scale => scale.AddRule(name, kedaType, metadata, useEnvironmentIdentity))`, with at least one rule.
 
 ## How deploy is ordered
 
@@ -208,14 +212,19 @@ Each stack runs `pulumi-publish` → `pulumi-provision` → `pulumi-deploy`. Pro
 
 **From v4 to v5:** update the packages, run `aspire do pulumi-preview-<name>` and read the points that apply (a clean preview is not an all-clear, since it compares only the Pulumi program). Details are in the [release notes](https://brianpsheridan.com/Sheridan.Aspire.Pulumi/reference/release-notes/).
 
-- `AsExisting` and `PublishAsExisting` are one shared set of methods in the `Aspire.Hosting` namespace: add `using Aspire.Hosting;` if a file lacks it, recompile libraries built against 4.x, and edit static calls such as `AzureStorageExtensions.AsExisting(...)`.
-- Connector namespace: the first deploy over an existing one fails with "cannot create already existing resource"; delete the old gateway first. `Deployment` and `TemplateResources` are gone from `ConfigureInfrastructure`, and `Gateway` is a `PulumiResourceNode`.
+- `AsExisting` and `PublishAsExisting` are one shared set of methods in the `Aspire.Hosting` namespace (resource groups and connector connections and MCP configs keep their own): add `using Aspire.Hosting;` if a file lacks it, recompile libraries built against 4.x, and edit static calls such as `AzureStorageExtensions.AsExisting(...)`.
+- Connector namespace: the first deploy over an existing one fails with "cannot create already existing resource". If the stack created the gateway, delete it, then deploy. If the gateway is `AsExisting`, **keep it** and delete only the connections and MCP server configs declared without `AsExisting` (deleting a gateway deletes everything on it). Connections need consent again, and a recreated gateway has a new principal ID, so grant roles assigned outside the stack again. `Deployment` and `TemplateResources` are gone from `ConfigureInfrastructure`, and `Gateway` is a `PulumiResourceNode`.
 - Sandboxes: new ones can no longer sign in as the group's system-assigned or image-pull identity, or another workload's identity they did not name with `WithSandboxIdentity`; running ones keep the old access until the next deploy.
-- AKS `WithContainerInsights` uses managed identity authentication and logs go to `ContainerLogV2` (move queries and alerts); the deployer must be able to create a data collection rule and association. AKS ingress TLS now covers the hosts of `WithPath(host, ...)`.
-- App Service with the dashboard on (default): web apps move to site containers with a telemetry sidecar and restart; the deployer needs to assign `Website Contributor`.
-- Container Apps private endpoints: a private DNS zone named for the wrong region is replaced.
+- AKS `WithContainerInsights` uses managed identity authentication and logs go to `ContainerLogV2` (move queries and alerts); the deployer must be able to create a data collection rule and association. If you moved the cluster to managed identity by hand, remove its `ContainerInsightsExtension` association first. AKS ingress TLS now covers the hosts of `WithPath(host, ...)`.
+- App Service with the dashboard on (default): web apps move to site containers with a telemetry sidecar and restart; the deployer needs to assign `Website Contributor`, and a failed upgrade can leave an app down until a deploy succeeds. `WithDashboard(false)` avoids the switch.
+- Container Apps private endpoints: a private DNS zone named for the wrong region is replaced. If you made the right zone by hand, remove it and its link first, or keep the old zone with `ConfigureInfrastructure` (AppContainers package README).
 
-**v5.1.0:** `PublishAsEventTriggeredPulumiContainerAppJob` adds Container Apps jobs started by events. On App Service a hyphen in an app setting's name is refused by Azure: a connection string `my-db` is set only as `ConnectionStrings__my_db` (read `my_db` in your own code), and any other such setting, such as one from `WithReference` to an app named `api-service`, fails at publish and names the setting, so name the app without hyphens or pass the value with `WithEnvironment`. Sandbox cleanup also deletes suspended sandboxes. A network security perimeter taken with `AsExisting` now gets a profile of its own instead of `defaultProfile`; if 5.0.0 created `defaultProfile` for your stack, the next deploy replaces it (rules are missing in between). To keep it, add `.ConfigureInfrastructure(infra => infra.Profile.Set("profileName", "defaultProfile"))` to the perimeter before the first 5.1.0 deploy, and check `pulumi preview`.
+**v5.1.0:**
+
+- Adds event-triggered Container Apps jobs (see "Container App scaling").
+- App Service: Azure refuses a hyphen in an app setting's name. A connection string `my-db` is set only as `ConnectionStrings__my_db` (read `my_db` in your own code). Any other such setting, such as one from `WithReference` to an app named `api-service`, fails at publish and names the setting: name the app without hyphens or pass the value with `WithEnvironment`.
+- Sandbox cleanup also deletes suspended sandboxes.
+- A network security perimeter taken with `AsExisting` gets a profile of its own instead of `defaultProfile`. If 5.0.0 created `defaultProfile` for your stack, the next deploy replaces it: rules are missing in between, and Azure may refuse to delete a profile in use (untried). To keep it, add `.ConfigureInfrastructure(infra => infra.Profile.Set("profileName", "defaultProfile"))` to the perimeter before the first 5.1.0 deploy, leave it there, and check `pulumi preview`.
 
 Run `pulumi preview` on an existing stack first, since v3.7.0 to v3.10.0 fixed many ignored settings and the first preview can show changes. Each release's "Before you upgrade" list is on the docs site's release notes page. Highlights:
 
@@ -229,7 +238,7 @@ Run `pulumi preview` on an existing stack first, since v3.7.0 to v3.10.0 fixed m
 
 ## Run mode
 
-Under `aspire start`/F5, deploy-only resources (stack, resource groups, registry, ACA environment, Entra registrations, AKS, network) are hidden from the dashboard. Emulator-backed ones (Cosmos DB, Storage via Azurite, Service Bus) stay visible. Call `HideInRunMode()` on your own deploy-only resource builders to match.
+Under `aspire start`/F5, deploy-only resources (stack, resource groups, registry, ACA environment, Entra registrations, AKS, network) are hidden from the dashboard. Ones that run locally stay visible: `RunAsEmulator` (Cosmos DB, Storage via Azurite, Service Bus, and since v5.0.0 Event Hubs, SignalR in Serverless mode, Web PubSub and App Configuration), `RunAsContainer` (Azure SQL, PostgreSQL, Redis) and `RunAsExisting` (v5.0.0; see the existing-resources concept page). Call `HideInRunMode()` on your own deploy-only resource builders to match.
 
 ## Troubleshooting
 
