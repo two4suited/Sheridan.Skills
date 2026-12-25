@@ -31,7 +31,7 @@ Each template is a complete copy of an app, because `aspire new` fetches only th
 - Target `net11.0` (the `Framework` choice replaces `net11.0`); Aspire packages use the `AspirePackagesVersion` parameter (default `17.0.2`), replaced in `Version="..."` attributes only. When Aspire is updated, change it in every `template.json` too (a test fails until they match). All templates reference one version of the `Sheridan.Aspire.Pulumi*` packages (a test checks it).
 - Each template has a `.gitignore`; those with the `TestFx` option also have a `global.json`.
 - Each template has the shared `.github/workflows/deploy.yml`.
-- The `set-startup-project` post action in `template.json` has `"projects": "1"`: index 1 of `primaryOutputs` must be the AppHost (a test checks it).
+- The `set-startup-project` post action in `template.json` has `projects` set to the index of the AppHost in `primaryOutputs` (1 where the `.slnx` comes first, 0 in `aspire-entra-pulumi-starter`; a test checks it).
 - Aspire resource names must be unique and the Pulumi stack is named after the app, so name resources so that an app is unlikely to be called the same.
 - AppHost uses `AddPulumiStack(...)`, `AddPulumiX` resources and `AddDotnetProject` (not `AddProject<Projects.X>`, obsolete). Optional features use `#if <Symbol>` preprocessor guards tied to template parameters.
 - Gate Azure-only infrastructure behind `!builder.ExecutionContext.IsRunMode` so local runs need no Azure credentials or Pulumi CLI.
