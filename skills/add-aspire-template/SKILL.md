@@ -23,13 +23,16 @@ Each template is a complete copy of an app, because `aspire new` fetches only th
 - Change the file in `shared/`, then run `scripts/sync-shared.sh`, which copies it into every template that has a file at that path.
 - A template that needs its own version is listed in `shared/own-files.txt` as `<template>/<path>`.
 - A new template gets a shared file by copying it from `shared/`. A test fails when a copy differs.
-- After a Dependabot update of a shared file, run `scripts/sync-shared.sh aspire-azure-pulumi-starter`, which has every shared file. Don't run it without the name then: that restores the old versions.
+- After a Dependabot update of a shared file, run `scripts/sync-shared.sh aspire-azure-pulumi-starter`, or `scripts/sync-shared.sh aspire-typespec-pulumi-starter` for the files that only the TypeSpec templates have. Don't run it without the name then: that restores the old versions.
 
 ## Conventions
 
 - Easiest start: copy the closest existing template (`aspire-azure-pulumi-starter` is the base) and give the copy a new `name`/`shortName`, `identity`, `groupIdentity` and fresh GUIDs. `aspire-entra-pulumi-starter` differs most: it has no `TestFx` and no test project.
 - Target `net11.0` (the `Framework` choice replaces `net11.0`); Aspire packages use the `AspirePackagesVersion` parameter (default `17.0.2`), replaced in `Version="..."` attributes only. When Aspire is updated, change it in every `template.json` too (a test fails until they match). All templates reference one version of the `Sheridan.Aspire.Pulumi*` packages (a test checks it).
 - Each template has a `.gitignore`; those with the `TestFx` option also have a `global.json`.
+- Each template has the shared `.github/workflows/deploy.yml`.
+- The `set-startup-project` post action in `template.json` has `projects` set to the index of the AppHost in `primaryOutputs` (1 where the `.slnx` comes first, 0 in `aspire-entra-pulumi-starter`; a test checks it).
+- Aspire resource names must be unique and the Pulumi stack is named after the app, so name resources so that an app is unlikely to be called the same.
 - AppHost uses `AddPulumiStack(...)`, `AddPulumiX` resources and `AddDotnetProject` (not `AddProject<Projects.X>`, obsolete). Optional features use `#if <Symbol>` preprocessor guards tied to template parameters.
 - Gate Azure-only infrastructure behind `!builder.ExecutionContext.IsRunMode` so local runs need no Azure credentials or Pulumi CLI.
 - Exclude generated/build output in `sources.exclude` (`bin`, `obj`, `node_modules`, generated `.cs`), and conditionally exclude the Tests project when `TestFx == None` (and `global.json` unless the test framework is MSTest or xUnit.net `v3mtp`).
@@ -49,6 +52,6 @@ The suite takes about ten minutes and has to stay usable before every merge. A n
 dotnet test --project tests/Aspire.Templates.Tests
 ```
 
-Needs the Aspire CLI (or `ASPIRE_CLI_PATH`), .NET 11 SDK, a trusted dev cert, and Node.js 22+ for TypeSpec. Tune startup with `ASPIRE_TEMPLATE_TESTS_STARTUP_TIMEOUT_SECONDS` (default 300). Run it before opening the PR and report failures verbatim.
+Needs the Aspire CLI (or `ASPIRE_CLI_PATH`), .NET 11 SDK, a trusted dev cert, and Node.js 22+ for the TypeSpec and React templates (22.12+). Tune startup with `ASPIRE_TEMPLATE_TESTS_STARTUP_TIMEOUT_SECONDS` (default 300). Run it before opening the PR and report failures verbatim.
 
-Before merging, run `scripts/check.sh`: it trusts the certificate on Linux and also needs Docker, without which a plain `dotnet test` skips the tests that need containers (Redis, PostgreSQL).
+Before merging, run `scripts/check.sh`: it trusts the certificate on Linux and also needs Docker, without which a plain `dotnet test` skips the tests that need containers (Redis, the databases, Service Bus, the storage emulator).
