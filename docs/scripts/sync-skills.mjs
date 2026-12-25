@@ -18,6 +18,9 @@ const read = (path) => readFileSync(join(root, path), 'utf8').replace(/^\uFEFF/,
 // The log with its file names passes Node's default limit of 1 MiB in time.
 const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 const yaml = (s) => JSON.stringify(s);
+// A plain description as Markdown: code spans stay, options go in code, and the rest is escaped.
+const prose = (s) => s.split(/(`[^`]*`|--[A-Za-z][\w-]*(?: <\w+>)?)/)
+  .map((part, i) => (i % 2 ? (part.startsWith('`') ? part : `\`${part}\``) : part.replace(/[\\*_[\]<>]/g, '\\$&'))).join('');
 const write = (path, lines) => {
   mkdirSync(dirname(join(content, path)), { recursive: true });
   writeFileSync(join(content, path), `${lines.join('\n').trimEnd()}\n`);
@@ -122,7 +125,7 @@ for (const plugin of plugins) {
       '',
       `[Source](${REPO}/blob/main/${skill.dir}/SKILL.md) · [Recent changes](#recent-changes)`,
       '',
-      `In the \`${plugin.name}\` plugin. ${skill.description.replace(/[\\`*_[\]<>]/g, '\\$&')}`,
+      `In the \`${plugin.name}\` plugin. ${prose(skill.description)}`,
       '',
       body.trim(),
       '',
@@ -150,7 +153,7 @@ for (const plugin of plugins) {
     `claude plugin install ${plugin.name}@${marketplace.name}`,
     '```',
     '',
-    ...plugin.skills.flatMap((s) => [`## [${s.name}](${s.url})`, '', s.description.replace(/[\\`*_[\]<>]/g, '\\$&'), '']),
+    ...plugin.skills.flatMap((s) => [`## [${s.name}](${s.url})`, '', prose(s.description), '']),
   ]);
 }
 

@@ -1,4 +1,5 @@
 // @ts-check
+import { satteri } from '@astrojs/markdown-satteri';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
@@ -7,6 +8,8 @@ import starlight from '@astrojs/starlight';
 export default defineConfig({
   site: 'https://brianpsheridan.com',
   base: '/Sheridan.Skills',
+  // The skills are full of command line options, whose "--" must not turn into a dash.
+  markdown: { processor: satteri({ features: { smartPunctuation: false } }) },
   integrations: [
     starlight({
       title: 'Sheridan.Skills',
