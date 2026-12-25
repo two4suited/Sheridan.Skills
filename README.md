@@ -7,6 +7,8 @@ Skills for Sheridan-specific Aspire/.NET development and for GitHub workflow, as
 | `sheridan-aspire` | `aspire-deploy-ci`, `aspire-entra-auth`, `aspire-observability`, `aspire-pulumi`, `aspire-templates`, `aspire-testing`, `aspire-typespec-api`, `typespec-aspnet` (in [`plugins/sheridan-aspire/skills`](plugins/sheridan-aspire/skills)) | Apps built with the Sheridan templates and packages. This is what [Sheridan.Aspire.Platform](https://github.com/two4suited/Sheridan.Aspire.Platform) registers. |
 | `sheridan-workflow` | `add-aspire-template`, `adr`, `create-issue`, `dependabot-triage`, `new-repo`, `pr-review-respond`, `protect-main-branch`, `regression-test`, `release`, `release-notes`, `repo-hygiene`, `review-and-merge`, `triage-issues`, `work-on-issue` (in [`skills`](skills)) | The owner's repositories. Its standing rule is that pull requests are reviewed by Claude and merged without waiting for a person, so don't install it where that isn't wanted. |
 
+[Documentation site](https://brianpsheridan.com/Sheridan.Skills/): every skill, how to install them and what changed.
+
 ## Install
 
 ```bash
@@ -45,6 +47,8 @@ Write a skill's frontmatter `description` as a `>-` block: a one-line value with
 Marked code samples are built too. Put `<!-- sample: KIND -->` on the line above a sample's fence and `python3 scripts/check-samples.py` builds it against the newest Sheridan packages; the script lists the kinds. It needs the .NET 11 SDK, npm and [actionlint](https://github.com/rhysd/actionlint). `scripts/check.sh` runs it when the branch changes a skill that has samples, and so do the two workflows.
 
 After merging a change under `plugins/sheridan-aspire`, [move the skills pin](https://github.com/two4suited/Sheridan.Aspire.Platform#move-the-skills-pin) in Sheridan.Aspire.Platform with a pull request there.
+
+The [documentation site](https://brianpsheridan.com/Sheridan.Skills/) in `docs/` is built from the skills, the marketplace manifest, this README and the git history (`docs/scripts/sync-skills.mjs`), and deploys on merge. `cd docs && npm ci && npm run dev` shows it locally.
 
 ## Official Aspire skills
 

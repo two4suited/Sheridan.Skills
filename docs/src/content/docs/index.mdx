@@ -1,0 +1,35 @@
+---
+title: Sheridan.Skills
+description: Agent skills for Sheridan Aspire/.NET development and GitHub workflow.
+template: splash
+hero:
+  tagline: Skills that teach Claude Code and Copilot the Sheridan Aspire stack and its GitHub workflow.
+  actions:
+    - text: Install
+      link: /Sheridan.Skills/get-started/install/
+      icon: right-arrow
+    - text: Release notes
+      link: /Sheridan.Skills/reference/release-notes/
+      variant: minimal
+    - text: GitHub
+      link: https://github.com/two4suited/Sheridan.Skills
+      icon: external
+      variant: minimal
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## The plugins
+
+<CardGrid>
+  <LinkCard
+    title="sheridan-aspire"
+    description="For apps built with the Sheridan templates and packages: Pulumi, Entra ID, TypeSpec, testing, observability and CI/CD."
+    href="/Sheridan.Skills/plugins/sheridan-aspire/"
+  />
+  <LinkCard
+    title="sheridan-workflow"
+    description="GitHub workflow for the owner's repositories: issues, pull requests reviewed and merged by Claude, releases and upkeep."
+    href="/Sheridan.Skills/plugins/sheridan-workflow/"
+  />
+</CardGrid>
