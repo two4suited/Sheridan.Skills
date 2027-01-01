@@ -10,7 +10,7 @@ description: >-
 
 # Scaffold an Aspire app from Sheridan.Templates
 
-Source: `github.com/two4suited/Sheridan.Templates`. Every template provisions Azure with Pulumi through `Sheridan.Aspire.Pulumi` (see the `aspire-pulumi` skill) instead of Bicep, targets `net11.0`, and creates a `.slnx` solution. Local runs need no Azure credentials. The templates currently use Aspire 17.0.2 and `Sheridan.Aspire.Pulumi` packages 5.0.0; the repo has no releases or tags (`main` is live).
+Source: `github.com/two4suited/Sheridan.Templates`. Every template provisions Azure with Pulumi through `Sheridan.Aspire.Pulumi` (see the `aspire-pulumi` skill) instead of Bicep, targets `net11.0`, and creates a `.slnx` solution. Local runs need no Azure credentials. The templates currently use Aspire 17.0.2 and `Sheridan.Aspire.Pulumi` packages 5.1.1; the repo has no releases or tags (`main` is live).
 
 ## Pick a template
 

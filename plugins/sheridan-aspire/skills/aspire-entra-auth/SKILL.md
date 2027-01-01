@@ -31,6 +31,6 @@ An app created by an older version of the template may differ; follow its `AppHo
 - **401/consent errors:** check that the audience/scope string matches `access_as_user` (or your scope), the redirect URI matches exactly, and the permission was consented to (see "Request vs. grant").
 - **`aspire destroy`** retries by itself (v5.1.1) when Entra ID refuses a delete for a moment (`Directory_ConcurrencyViolation`, `Request_ResourceNotFound`), up to 5 times. If it still fails, run it again.
 - **New app role not in the token:** a role assigned to a managed identity that already has a token for the API can take hours to show in its tokens, because Azure caches managed identity tokens.
-- **Sign-in scope:** the Entra templates' frontends sign in with the API's `.default` scope taken from `DownstreamApis:apiservice-entra:Scopes`, not the frontend's own `<client ID>/.default`, which its registration does not list (AADSTS650057).
+- **Sign-in fails with AADSTS650057:** an app created before 2026-12-25 asks for the frontend's own `<client ID>/.default`, which its registration does not list. In `Web/Program.cs`, pass a scope of the API from `DownstreamApis:apiservice-entra:Scopes` to `EnableTokenAcquisitionToCallDownstreamApi` instead: the Entra starter uses the API's `.default` (so Graph consent is asked for too), the TypeSpec Entra starter the configured scopes as they are.
 
 Deploying creates Entra and Azure resources; confirm with the user before `aspire deploy`. The deploying account needs rights to create role assignments and app registrations in the tenant.
