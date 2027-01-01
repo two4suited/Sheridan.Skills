@@ -10,7 +10,7 @@ description: >-
 
 # Scaffold an Aspire app from Sheridan.Templates
 
-Source: `github.com/two4suited/Sheridan.Templates`. Every template provisions Azure with Pulumi through `Sheridan.Aspire.Pulumi` (see the `aspire-pulumi` skill) instead of Bicep, targets `net11.0`, and creates a `.slnx` solution. Local runs need no Azure credentials. The templates currently use Aspire 17.0.2 and `Sheridan.Aspire.Pulumi` packages 5.0.0; the repo has no releases or tags (`main` is live).
+Source: `github.com/two4suited/Sheridan.Templates`. Every template provisions Azure with Pulumi through `Sheridan.Aspire.Pulumi` (see the `aspire-pulumi` skill) instead of Bicep, targets `net11.0`, and creates a `.slnx` solution. Local runs need no Azure credentials. The templates currently use Aspire 17.0.2 and `Sheridan.Aspire.Pulumi` packages 5.1.1; the repo has no releases or tags (`main` is live).
 
 ## Pick a template
 
@@ -28,7 +28,7 @@ Source: `github.com/two4suited/Sheridan.Templates`. Every template provisions Az
 | `aspire-entra-pulumi-starter` | Users must sign in with Microsoft Entra ID; the frontend calls the API with a JWT. See `aspire-entra-auth`. |
 | `aspire-typespec-pulumi-starter` | API defined first in TypeSpec, with generated server code and a generated C# client; optional Azure API Management. See `aspire-typespec-api`. |
 | `aspire-typespec-entra-pulumi-starter` | The TypeSpec starter secured with Entra ID. |
-| `aspire-react-pulumi-starter` | React (Vite, TypeScript) frontend instead of Blazor, with an ASP.NET Core API. |
+| `aspire-react-pulumi-starter` | React (Vite, TypeScript 7) frontend instead of Blazor, with an ASP.NET Core API; typescript-eslint does not support TypeScript 7 yet (see its README). |
 | `aspire-ai-chat-pulumi-starter` | Blazor chat on a model on Microsoft Foundry or Azure OpenAI. Local runs start without a model. |
 
 If the user hasn't said which, ask only when another row's need might apply (sign-in, hosting, data, messaging, network, existing projects, TypeSpec, React, AI); otherwise use the Azure starter.

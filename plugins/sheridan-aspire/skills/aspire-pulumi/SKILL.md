@@ -226,6 +226,13 @@ Each stack runs `pulumi-publish` → `pulumi-provision` → `pulumi-deploy`. Pro
 - Sandbox cleanup also deletes suspended sandboxes.
 - A network security perimeter taken with `AsExisting` gets a profile of its own instead of `defaultProfile`. If 5.0.0 created `defaultProfile` for your stack, the next deploy replaces it: rules are missing in between, and Azure may refuse to delete a profile in use (untried). To keep it, add `.ConfigureInfrastructure(infra => infra.Profile.Set("profileName", "defaultProfile"))` to the perimeter before the first 5.1.0 deploy, leave it there, and check `pulumi preview`.
 
+**v5.1.1:**
+
+- `aspire destroy` runs `pulumi destroy` again (up to 5 times, 15 seconds apart) when Entra ID refuses a delete with `Directory_ConcurrencyViolation` or `Request_ResourceNotFound`.
+- Foundry `AddBingGroundingConnection` was made on the account, where every call using it failed. It is now a project connection. If a stack already has the account connection, the next deploy fails with `cannot create already existing resource`: delete that connection from the account, then deploy again. The secret parameter's value is passed as encrypted stack config and wins over a secret config entry named after the parameter (up to 5.1.0 only the config entry was read).
+- Connector namespace: Azure does not let a connection change its connector (`ConnectorNamespaceConnectionConnectorNameChangeNotAllowed`). Give the connection a new Azure name in the same change: `AddConnection("office", "outlook", new() { ConnectionName = "office-outlook" })`. The OAuth connection has to be consented again.
+- Foundry Local: a deployment is requested as its model name or `LocalModelId`; use the full model id the service lists.
+
 Run `pulumi preview` on an existing stack first, since v3.7.0 to v3.10.0 fixed many ignored settings and the first preview can show changes. Each release's "Before you upgrade" list is on the docs site's release notes page. Highlights:
 
 - v3.9.4: `WithReference` on Application Insights sets `APPLICATIONINSIGHTS_CONNECTION_STRING`, not `ConnectionStrings__<name>`, so `GetConnectionString("<name>")` stops working. A `${...}` in a Container Apps or App Service environment value is now literal text.
